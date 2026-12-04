@@ -1,0 +1,10 @@
+# data, trained models and run outputs are never committed
+/data/
+/models/
+/ml_runs/
+/runs/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
