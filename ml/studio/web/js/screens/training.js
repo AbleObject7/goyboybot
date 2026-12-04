@@ -44,7 +44,7 @@ export function mount(root, ctx) {
       h('div', { class: 'row', style: { marginTop: '12px' } }, bar, stage), notice),
     noteSlot,
     h('div', { class: 'grid two wide' },
-      h('div', { class: 'card' }, h('h2', {}, 'Tuning trials'), h('p', { class: 'sub' }, 'Each bubble is one trial of the boosted trees. Lower is better; the glowing bubble is the best so far.'), tabs, svg.node(),
+      h('div', { class: 'card' }, h('h2', {}, 'Tuning trials'), h('p', { class: 'sub' }, 'Each bubble is one tuning trial of the model shown. Lower is better; the glowing bubble is the best so far.'), tabs, svg.node(),
         h('div', { class: 'legend', id: 'legend' })),
       h('div', { class: 'grid', style: { alignContent: 'start' } },
         h('div', { class: 'card' }, h('h2', {}, 'Windows'), h('p', { class: 'sub' }, 'One ring per walk-forward window.'), ringBox, facts),
@@ -93,7 +93,9 @@ export function mount(root, ctx) {
 
   // ---- drawing --------------------------------------------------------------------------------------
   const models = () => [...new Set(S.trials.map((t) => t.model))];
-  const effModel = () => sel.model && models().includes(sel.model) ? sel.model : models()[0];
+  // "follow live": the model being trained now (once it has trials), else the one that produced the latest trial.
+  const effModel = () => sel.model && models().includes(sel.model) ? sel.model
+    : S.current?.model && models().includes(S.current.model) ? S.current.model : (S.trials.at(-1)?.model || models()[0]);
   const effWindow = () => {                                   // "follow live": the running window once it has trials, else the latest one that has
     if (sel.window) return sel.window;
     const cur = S.current?.window;
@@ -135,17 +137,26 @@ export function mount(root, ctx) {
     bestLine.transition(t).attr('d', best.length ? d3.line().curve(d3.curveStepAfter).x((d) => x(d.trial)).y((d) => y(d.val_logloss))([...best, { trial: maxT, val_logloss: bestNow.val_logloss }]) : null);
     const radius = (d) => (d.params?.n_estimators ? r(d.params.n_estimators) : 10);
     gPts.selectAll('circle').data(trials, (d) => d.trial).join(
-      (enter) => enter.append('circle').attr('cx', (d) => x(d.trial)).attr('cy', (d) => y(d.val_logloss) - 28).attr('r', 0).attr('fill', (d) => color(d.params?.max_depth ?? dLo)).attr('fill-opacity', .88)
+      (enter) => enter.append('circle').attr('cx', (d) => x(d.trial)).attr('cy', (d) => y(d.val_logloss) - 28).attr('r', 0).attr('fill', (d) => (d.params?.max_depth != null ? color(d.params.max_depth) : 'var(--muted, #8a8fb3)')).attr('fill-opacity', .88)
         .attr('stroke', 'var(--text)').attr('stroke-width', 1.2).style('cursor', 'help')
         .call((e) => e.append('title').text(tip)).call((e) => e.transition().duration(dur(750)).ease(d3.easeElasticOut.amplitude(1).period(.55)).attr('cy', (d) => y(d.val_logloss)).attr('r', radius)),
       (update) => update.call((u) => u.transition(t).attr('cx', (d) => x(d.trial)).attr('cy', (d) => y(d.val_logloss)).attr('r', radius)),
     );
     bestRing.attr('opacity', bestNow ? 1 : 0).transition(t).attr('cx', bestNow ? x(bestNow.trial) : 0).attr('cy', bestNow ? y(bestNow.val_logloss) : 0).attr('r', bestNow ? radius(bestNow) + 5 : 0);
     const legend = root.querySelector('#legend');
+    const treeModel = trials.some((d) => d.params?.max_depth != null);
+    if (!treeModel && trials.length) { legend.replaceChildren(h('span', {}, `${mod}: one bubble per setting tried (no trees, so all bubbles are the same size)`)); return; }
     legend.replaceChildren(h('span', {}, 'bubble size = number of trees'), h('span', {}, 'colour = tree depth ', h('span', { class: 'mono' }, dLo), ' ',
       h('span', { style: { display: 'inline-block', width: '90px', height: '10px', borderRadius: '6px', verticalAlign: '-1px', background: `linear-gradient(90deg,${d3.range(0, 1.01, .25).map((q) => d3.interpolateViridis(q)).join(',')})` } }), ' ', h('span', { class: 'mono' }, dHi)));
   }
-  const tip = (d) => `trial ${d.trial} · log loss ${d.val_logloss.toFixed(4)}${d.params ? ` · depth ${d.params.max_depth} · ${d.params.n_estimators} trees · learning rate ${d.params.learning_rate}` : ''}`;
+  const tip = (d) => {
+    const p = d.params || {}, parts = [];
+    if (p.max_depth != null) parts.push(`depth ${p.max_depth}`);
+    if (p.n_estimators != null) parts.push(`${p.n_estimators} trees`);
+    if (p.learning_rate != null) parts.push(`learning rate ${(+p.learning_rate).toFixed(3)}`);
+    if (p.C != null) parts.push(`C ${(+p.C).toPrecision(3)}`);
+    return `trial ${d.trial} · log loss ${d.val_logloss.toFixed(4)}${parts.length ? ' · ' + parts.join(' · ') : ''}`;
+  };
 
   function paintRings() {
     const ws = S.windows;
