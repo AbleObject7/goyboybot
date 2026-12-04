@@ -122,5 +122,5 @@ The UI does not invent contract fields. These are the places where something had
 ## Not done here
 
 - The **screen recording for the pull request** has to be made by hand (the GIF above is a frame capture of the mock run).
-- Everything was verified against the **mock**. The checks against Part 1's `tests/fixtures/ml_runs/sample/` and `STUDIO_BACKEND=real` need Part 1 merged.
+- Verified against the **mock** (40 tests) and, on a scratch merge with Part 1, against the **real** backend (`STUDIO_BACKEND=real`, `ML_RUNS_DIR`, `ML_MODELS_DIR`): the sample run loads on every screen, a full training started from the browser completes, and a saved run replays. The combined suite is 136 tests.
 - The mock-only helpers (`make_demo_dataset`, the demo buttons) are not part of the contract and disappear automatically with the real backend.
