@@ -179,10 +179,21 @@ def test_failed_check_refuses_training(demo_files):
 
 
 def test_backend_selection_is_lazy(monkeypatch):
-    import sys
     from ml.studio import backend
     assert backend.name() == "mock" and backend.api() is mock_api
-    assert "ml.api" not in sys.modules                               # real mode is never imported in mock mode
     monkeypatch.setenv("STUDIO_BACKEND", "nonsense")
     with pytest.raises(RuntimeError):
         backend.name()
+
+
+def test_mock_mode_never_imports_the_real_api():
+    """Checked in a fresh interpreter: other tests in the same session may legitimately have imported ml.api."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3]
+    code = ("import sys; from ml.studio import backend, server; backend.api(); "
+            "assert 'ml.api' not in sys.modules, 'ml.api was imported in mock mode'")
+    env = {**__import__("os").environ, "STUDIO_BACKEND": "mock", "PYTHONPATH": str(root)}
+    res = subprocess.run([sys.executable, "-c", code], cwd=root, env=env, capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
