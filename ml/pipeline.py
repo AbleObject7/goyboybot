@@ -241,7 +241,7 @@ def run_training(data_path, config, on_event: Optional[Callable[[dict], None]] =
 def _summary(status: str, economic: dict, windows_done: int) -> dict:
     s: dict = {"windows": windows_done}
     if economic:
-        name, res = max(economic.items(), key=lambda kv: kv[1]["percentile"])
+        name, res = max(economic.items(), key=lambda kv: (kv[1]["percentile"], kv[1]["avg_r"]))  # ties: higher average R
         s["best_model"] = name
         s["headline"] = f"{name}: avg {res['avg_r']:+.3f} R, {res['percentile']:.0f}th percentile vs random-K"
         s["models"] = {k: {"avg_r": v["avg_r"], "percentile": v["percentile"], "n_trades": v["n_trades"]} for k, v in economic.items()}
