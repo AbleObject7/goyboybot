@@ -1,0 +1,54 @@
+# ML pipeline config template. Copy it, change what you need, and run:
+#   python -m ml.check --data <table.parquet> --config <your.yaml>
+#   python -m ml.train --data <table.parquet> --config <your.yaml>
+# Every setting is optional: anything you leave out uses the default shown here, so a config that only
+# sets data.path runs end to end. Settings not listed here are rejected with a clear message.
+
+data:
+  path: data/ml/training_table.parquet   # the training table (Parquet, one row per proposed trade)
+  column_map: {}                         # {name_in_your_file: expected_name}, e.g. {date_signal: signal_date}
+  exclude_features: []                   # f_ columns to ignore, e.g. [f_gap, f_day_of_week]
+  start: null                            # first signal date to use (YYYY-MM-DD); null = all data
+  end: null                              # last signal date to use; null = everything before the locked test period
+  locked_test_start: 2021-01-01          # from here on is the LOCKED TEST period (never used unless final_evaluation)
+  final_evaluation: false                # true evaluates the locked period. Command line only; use ONCE, at the very end.
+
+walk_forward:
+  first_test_year: auto                  # auto = after at least 4 years of training data; or a year (2000-2020)
+  last_test_year: auto                   # auto = last year before the locked test period
+  embargo_days: 5                        # trading days; range 0-30. Drops training trades ending just before the test year
+  calibration_fraction: 0.2              # range 0.05-0.5. Latest share of each training window kept for calibration
+
+models: [logistic, gbt]                  # any of: logistic, gbt, tabpfn (tabpfn needs: pip install tabpfn)
+
+logistic:
+  trials: 12                             # tuning trials per window, range 1-50
+  C: [0.001, 10.0]                       # inverse regularisation strength, searched on a log scale
+
+gbt:
+  library: xgboost                       # xgboost or lightgbm
+  trials: 50                             # tuning trials per window, range 1-50 (never tuned on test years)
+  max_depth: [2, 6]                      # shallow trees overfit less; sensible range 2-6
+  learning_rate: [0.01, 0.2]             # log scale
+  n_estimators: [100, 1000]              # the most trees allowed; early stopping decides how many are used
+  min_child_weight: [1, 50]              # minimum leaf size; larger = smoother
+  subsample: [0.6, 1.0]                  # share of rows each tree sees
+  colsample: [0.6, 1.0]                  # share of features each tree sees
+  early_stopping_rounds: 30
+
+tabpfn:
+  max_train_rows: 3000                   # TabPFN is slow on large tables: it trains on the most recent rows only
+
+evaluation:
+  max_positions: 6                       # most trades open at once (range 1-20)
+  random_seeds: 200                      # random-K runs the model is compared with (range 20-1000)
+  bootstrap_block_days: 20               # block length of the bootstrap confidence interval
+  bootstrap_resamples: 1000
+  deploy_model: gbt                      # which model type is saved at the top of models/<run_id>/ for the engine
+
+check:
+  min_rows: 500                          # fewest rows in the table
+  min_window_train_rows: 300             # warn if a window trains on fewer trades
+  min_window_test_rows: 30               # warn if a test year has fewer trades
+
+seed: 42                                 # same data + config + seed = identical results
