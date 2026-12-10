@@ -1,7 +1,7 @@
 """Phase 1: does a simple rule strategy work? (research spec 6.5-6.6, Gate 2)
 
 Pipeline, per ticker: bars -> zones -> real and placebo events -> signals (S1/S2 x E1/E2)
--> each signal simulated once with Gowtham's trade simulator (fills and exits don't depend on size).
+-> each signal simulated once with the trade simulator (fills and exits don't depend on size).
 
 Controls:
   - matched random entries: for every trade, `n_random` market entries on the same ticker, drawn
@@ -29,7 +29,7 @@ Gate 2 (FROZEN criteria, spec 6.5), for one strategy, on one period:
   - all of this in development and in validation (two separate runs).
 Positive returns alone are never enough (long-only drift).
 
-Primary strategy (beta default, the user's to confirm before real data): S1+S2 with E1. The other
+Primary strategy (beta default, to confirm before real data): S1+S2 with E1. The other
 five variants are reported as secondary; looking at six and picking the best would be data mining.
 
 Portfolio (spec 6.6): every strategy also runs through the $10k / K = 6 portfolio with random

@@ -13,8 +13,7 @@
 | **Challenge assumptions** | The user wants trade-offs, evidence over complexity, and honest pushback. Indicator and S/R beliefs are hypotheses to test, never facts. |
 | **Use defaults, don't stall** | The user has said "do what you think is best" for parameter choices. Propose concrete defaults and mark them as beta defaults instead of asking open-ended questions. |
 | **Parameters are tunable later** | Most numbers are beta defaults, tuned after beta testing. A small set is frozen (section 9). |
-| **Decisions the user made** | Ignore survivorship bias for now. One active event per ticker. Enter only the strongest signals, with a position cap (top-K). Data-provider details are out of scope for now ("forget about the data related stuff"). |
-| **Team** | Two people. **The user** has the market and strategy expertise and owns all strategy decisions (zones, events, setups, rules, research design). **Gowtham** (partner) is the technical builder: give him engineering tasks with tight, fully specified requirements (data pipelines, engine parts, UI, tooling, tests), **not** tasks that need market judgment or creative strategy design. |
+| **Decisions made** | Ignore survivorship bias for now. One active event per ticker. Enter only the strongest signals, with a position cap (top-K). Data-provider details are out of scope for now ("forget about the data related stuff"). |
 
 ---
 
@@ -38,16 +37,16 @@ An **ML-assisted, event-driven stock trading research system** built on support/
 
 ## 3. Status
 
-- Code exists on branch `feature/engine-m1` (uncommitted as of 2026-12-02): engine milestone M1 (headless core), layers v1 (ATR, pivots, zones, events), and the Phase 0 placebo generator and analyzer (`research/phase0_v1.py`). The spec's position-in-range stratification showed +2.3 pp (CI excludes 0) on pure random-walk data. On 2026-12-02 the user approved switching Phase 0 to propensity-score deciles (all balance features), before any real data was seen. Gate 1 now also requires a day-shuffled null check whose CI contains 0 (user decision 2026-12-02, before real data). Nothing has run on real data; nothing has been backtested. Progress, decisions and open questions: `engine/DEVLOG.md`.
-- Built 2026-12-02/03 while the user was away (all uncommitted, all beta decisions logged in `engine/DEVLOG.md` for the user to confirm): Phase 1 (`layers/setups/setups_v1.py`, `research/phase1_v1.py`, `research/portfolio_v1.py`: S1/S2 × E1/E2, matched random entries, placebo strategy, Gate 2, $10k K = 6 random-K over 200 seeds); engine M2–M5 (strategy loader with fingerprints, baselines, live UI on port 8000, split guard and trial registry); M6 `strategies/sr_rules_v1.py`, whose trades equal the research trades exactly. **Gate 2's random control** is "anywhere in the test period, more than 10 sessions from the trade", because the spec's ±10-session control is biased on pure noise (user decision 2026-12-03, before any real data; FROZEN).
-- The partner finished the trade simulator (`trade-simulator/` on GitHub `AbleObject7/goyboybot`); a review found it passes all seven rules. Their next task is the data layer (`docs/task_brief_data_layer.pdf`).
-- Gowtham pushed the ML pipeline (`feature/ml-pipeline`) and the Training Studio (`feature/ml-studio`) on 2026-12-04 UTC; not merged into `main` yet. Their files are extracted into this checkout and work (136 tests; a synthetic run reproduces his README; Studio at port 8001 with the real backend). Missing for real data: a feature builder that turns Phase 1 signals into his training table, (his locked-test date now matches the frozen splits in `configs/ml.yaml`). Details: `engine/DEVLOG.md`.
+- Code exists on branch `feature/engine-m1` (uncommitted as of 2026-12-02): engine milestone M1 (headless core), layers v1 (ATR, pivots, zones, events), and the Phase 0 placebo generator and analyzer (`research/phase0_v1.py`). The spec's position-in-range stratification showed +2.3 pp (CI excludes 0) on pure random-walk data. On 2026-12-02 it was approved to switch Phase 0 to propensity-score deciles (all balance features), before any real data was seen. Gate 1 now also requires a day-shuffled null check whose CI contains 0 (decision 2026-12-02, before real data). Nothing has run on real data; nothing has been backtested. Progress, decisions and open questions: `engine/DEVLOG.md`.
+- Built 2026-12-02/03 (all beta decisions logged in `engine/DEVLOG.md`, to confirm): Phase 1 (`layers/setups/setups_v1.py`, `research/phase1_v1.py`, `research/portfolio_v1.py`: S1/S2 × E1/E2, matched random entries, placebo strategy, Gate 2, $10k K = 6 random-K over 200 seeds); engine M2–M5 (strategy loader with fingerprints, baselines, live UI on port 8000, split guard and trial registry); M6 `strategies/sr_rules_v1.py`, whose trades equal the research trades exactly. **Gate 2's random control** is "anywhere in the test period, more than 10 sessions from the trade", because the spec's ±10-session control is biased on pure noise (decision 2026-12-03, before any real data; FROZEN).
+- The trade simulator (`trade-simulator/`) is done; a review found it passes all seven rules. The next data task is the data layer (`docs/task_brief_data_layer.pdf`).
+- The ML pipeline (`ml/`) and the Training Studio (`ml/studio/`) were merged into `main` on 2026-12-10, together with the engine and research work (671 tests pass). Missing for real data: a feature builder that turns Phase 1 signals into the ML training table (the ML locked-test date matches the frozen splits in `configs/ml.yaml`). Details: `engine/DEVLOG.md`.
 - **Phase 0 on development (2026-12-03): GATE 1 FAILS.** Δ = −2.17 pp, CI [−3.73, −0.61] (real zones bounce less than placebos); null check OK. Validation not run. Per section 5: revise zone/event rules before anything else. Details: `engine/DEVLOG.md`.
 - **Overnight factor search (2026-12-04, development only):** 5,912 zone-source/parameter/filter variants (pivots, Donchian, Fibonacci, volume profile, period levels, round numbers, SMA, confluence) via `research/search/runner.py`. No robust candidate: search-vs-holdout Δ correlation 0.06; the 4 confirmed passes are about what chance gives, and the 2 that survive multi-seed nulls are unstable across neighbouring settings. Details and recommendation: `engine/DEVLOG.md`; overview `runs/search/dashboard.png`.
-- **H-BREAK-1 (2026-12-04, owner decision, pre-registered): zones as breakout points. REJECTED on development.** Primary S2/E1 edge vs random −0.11% per trade, CI [−0.25%, +0.03%] (fails Gate 2); S2/E2 −0.49%; no S1/S2 variant passes. Real breakouts lose less than placebo breakouts but don't beat random entries. Phase 1 now has `--workers`. Details: `engine/DEVLOG.md`, `runs/phase1/hbreak1_dev/`.
-- **Phase 3 (intraday) blocked on data (2026-12-04):** existing hourly bars are all inside the locked test. Options, recommendation and Gowtham's intraday data task: `docs/intraday_data_options.pdf` (recommended: validate MarketParquet's free sample, then the owner buys the $79 archive; converter drops all bars from 2023 on).
-- Engine: M1–M5 are built and tested; M6 has the rules strategy, but the real feed and the ML ranking layer wait for Gowtham's `engine/data/feed.py` and `ModelSet`. Phase 0 and Phase 1 code are built; the next step is running it on real data, once real data is available; the timeout rule is settled (excluded). The user started building the engine themselves on 2026-12-01; Claude helps with the rest of the engine; Gowtham owns `engine/data/` only, to avoid overlapping files. Strategy layers (zones, events, setups) are the user's domain, built with Claude.
-- **Real data arrived 2026-12-03:** `C:/Users/aryac/Downloads/ticker_data/ticker_data` (daily: 4,939 tickers, 2010-01 → 2026-07, split-adjusted OHLCV + dividend-adjusted `adj_close`; also hourly bars for 300 tickers, 2023–2026). Loaded as-is by `engine/ticker_folder.py` (cleaning rules and findings in `engine/DEVLOG.md`); the engine, the Phase 0/1 command lines and the UI accept the folder directly. **Universe (user decision 2026-12-03): a point-in-time liquidity filter** (`layers/universe/liquidity_v1.py`: 60-day median dollar volume ≥ $20M and close ≥ $5 on the activation day, SPY excluded), applied the same way in Phase 0, Phase 1 and the engine strategy; about 590 stocks a day in 2011 rising to 1,480 in 2025. No sector data, so the sector cap stays off. **Split dates FROZEN (user decision 2026-12-03, before any research result on real data):** development 2011-01-01 → 2019-12-31, validation 2020-01-01 → 2022-12-31, locked test 2023-01-01 → 2026-06-09; 2010 is warm-up history only (`configs/splits.yaml`).
+- **H-BREAK-1 (2026-12-04, pre-registered): zones as breakout points. REJECTED on development.** Primary S2/E1 edge vs random −0.11% per trade, CI [−0.25%, +0.03%] (fails Gate 2); S2/E2 −0.49%; no S1/S2 variant passes. Real breakouts lose less than placebo breakouts but don't beat random entries. Phase 1 now has `--workers`. Details: `engine/DEVLOG.md`, `runs/phase1/hbreak1_dev/`.
+- **Phase 3 (intraday) blocked on data (2026-12-04):** existing hourly bars are all inside the locked test. Options, recommendation and the intraday data task: `docs/intraday_data_options.pdf` (recommended: validate MarketParquet's free sample, then buy the $79 archive; converter drops all bars from 2023 on).
+- Engine: M1–M5 are built and tested; M6 has the rules strategy, but the real feed and the ML ranking layer wait for the `engine/data/feed.py` and `ModelSet`. Phase 0 and Phase 1 code are built; the next step is running it on real data, once real data is available; the timeout rule is settled (excluded). `engine/data/` is the data layer, kept separate from the rest of the engine to avoid overlapping files.
+- **Real data arrived 2026-12-03:** `<ticker_data folder>` (daily: 4,939 tickers, 2010-01 → 2026-07, split-adjusted OHLCV + dividend-adjusted `adj_close`; also hourly bars for 300 tickers, 2023–2026). Loaded as-is by `engine/ticker_folder.py` (cleaning rules and findings in `engine/DEVLOG.md`); the engine, the Phase 0/1 command lines and the UI accept the folder directly. **Universe (decision 2026-12-03): a point-in-time liquidity filter** (`layers/universe/liquidity_v1.py`: 60-day median dollar volume ≥ $20M and close ≥ $5 on the activation day, SPY excluded), applied the same way in Phase 0, Phase 1 and the engine strategy; about 590 stocks a day in 2011 rising to 1,480 in 2025. No sector data, so the sector cap stays off. **Split dates FROZEN (decision 2026-12-03, before any research result on real data):** development 2011-01-01 → 2019-12-31, validation 2020-01-01 → 2022-12-31, locked test 2023-01-01 → 2026-06-09; 2010 is warm-up history only (`configs/splits.yaml`).
 
 ---
 
@@ -57,14 +56,14 @@ An **ML-assisted, event-driven stock trading research system** built on support/
 |---|---|
 | `projectbriefForclaude.md` | This file |
 | `docs/research_spec_v1.pdf` | **Authoritative v1 strategy spec**: all rules and numbers |
-| `docs/project_briefing.pdf` | Short overview for the team, with pipeline and phase diagrams |
-| `docs/task_brief_trade_simulator.pdf` | The partner's test task (done: `trade-simulator/` in the repo, passed all seven rules in review) |
-| `docs/task_brief_data_layer.pdf` | Gowtham's second task: the data layer in `engine/data/` (inventory, synthetic data, converter, validator, manifest, look-ahead-safe data feed), branch `feature/data-layer` |
-| `docs/task_brief_ml_pipeline.pdf` | Gowtham's ML brief, two independent parts. **Part 1:** meta-labeling pipeline in `ml/` on synthetic data (walk-forward, purging, LogReg + XGBoost/LightGBM + optional TabPFN, Optuna, calibration, EV_R, top-K vs random-K), plug-and-play (data file + config only), branch `feature/ml-pipeline`. **Section 9 is the contract:** saved model format, engine API (`ModelSet.load`, `.for_date`, `MLRanker.score`), Studio API (`ml/api.py`), event schema, run folder. **Part 2:** Training Studio UI (FastAPI + D3 bubbles, port 8001, mock backend), branch `feature/ml-studio` |
-| `docs/intraday_data_options.pdf` | Intraday data options for Phase 3 (2011–2022 hourly bars), recommendation, and Gowtham's intraday data-layer task (converter with 2023 hard cut, validator vs daily bars, loader, manifest) |
+| `docs/project_briefing.pdf` | Short overview, with pipeline and phase diagrams |
+| `docs/task_brief_trade_simulator.pdf` | Trade simulator task (done: `trade-simulator/` in the repo, passed all seven rules in review) |
+| `docs/task_brief_data_layer.pdf` | the second task: the data layer in `engine/data/` (inventory, synthetic data, converter, validator, manifest, look-ahead-safe data feed), branch `feature/data-layer` |
+| `docs/task_brief_ml_pipeline.pdf` | the ML brief, two independent parts. **Part 1:** meta-labeling pipeline in `ml/` on synthetic data (walk-forward, purging, LogReg + XGBoost/LightGBM + optional TabPFN, Optuna, calibration, EV_R, top-K vs random-K), plug-and-play (data file + config only), branch `feature/ml-pipeline`. **Section 9 is the contract:** saved model format, engine API (`ModelSet.load`, `.for_date`, `MLRanker.score`), Studio API (`ml/api.py`), event schema, run folder. **Part 2:** Training Studio UI (FastAPI + D3 bubbles, port 8001, mock backend), branch `feature/ml-studio` |
+| `docs/intraday_data_options.pdf` | Intraday data options for Phase 3 (2011–2022 hourly bars), recommendation, and the intraday data-layer task (converter with 2023 hard cut, validator vs daily bars, loader, manifest) |
 | `docs/task_brief_ml_studio_ui.md` | Part 2 as a standalone file, with the contract in its appendix |
 | `engine/README.md` | Engine design spec: data format, strategy format, orders, run modes, UI, run outputs |
-| `docs/reference/context.md` | The user's original project context |
+| `docs/reference/context.md` | The original project context |
 | `docs/reference/project_spec.md` | Long-term architecture spec v0.3 (superseded for v1 by research_spec_v1) |
 
 Online editable copies of the briefing and the task brief also exist as Claude Docs. They are not synced with the PDFs.
@@ -126,9 +125,9 @@ A zone disappears when its last pivot leaves the 120-session window. Being broke
 
 ### 6.4 Phase 0: placebo test
 - **Placebo zones:** each real zone gets a twin of the same width, shifted ±U(1.5, 4) ATR, seeded from its pivot set (stable, reproducible). Twins within 1 ATR of a real zone are rejected. Placebos run through the same state machine, separately from real zones.
-- **Balance checks:** position in the 120-day range, distance to the 120-day high and low, ATR%, approach speed, side. Any standardized difference above 0.1 → stratify. **Changed 2026-12-02 (user-approved, before any results):** propensity-score deciles on all balance features instead of position-in-range quintiles, which were biased on null data.
-- **Primary metric (FROZEN):** Δ = P(reaction before break | real) − P(reaction before break | placebo), pooled across sides, stratified; ambiguous events excluded and counted. Timeouts are also excluded: P = reaction ÷ (reaction + break) (user-confirmed 2026-12-02, before any results).
-- **Go/no-go (FROZEN):** Δ ≥ 3 percentage points and 95% CI lower bound above 0 (block bootstrap over 20-session date blocks), in development and confirmed in validation. **Added 2026-12-02 (user-approved, before any results):** the same test on day-shuffled copies of the data must give a CI that contains 0.
+- **Balance checks:** position in the 120-day range, distance to the 120-day high and low, ATR%, approach speed, side. Any standardized difference above 0.1 → stratify. **Changed 2026-12-02 (approved, before any results):** propensity-score deciles on all balance features instead of position-in-range quintiles, which were biased on null data.
+- **Primary metric (FROZEN):** Δ = P(reaction before break | real) − P(reaction before break | placebo), pooled across sides, stratified; ambiguous events excluded and counted. Timeouts are also excluded: P = reaction ÷ (reaction + break) (confirmed 2026-12-02, before any results).
+- **Go/no-go (FROZEN):** Δ ≥ 3 percentage points and 95% CI lower bound above 0 (block bootstrap over 20-session date blocks), in development and confirmed in validation. **Added 2026-12-02 (approved, before any results):** the same test on day-shuffled copies of the data must give a CI that contains 0.
 - **Secondary, descriptive only:** Δ by side, pivot count, freshness; MFE/MAE; time to resolution.
 
 ### 6.5 Phase 1: setups, entries, exits
@@ -153,7 +152,7 @@ A zone disappears when its last pivot leaves the 120-session window. Being broke
 **Costs (FROZEN, may only become more conservative):** 5 bps per side; sensitivity sweep at 2, 10, 20.
 
 **Controls:**
-- Matched random entries: 10 per trade, same ticker, identical barrier and cost rules. **Changed 2026-12-03 (user-approved, before any results):** entry days anywhere in the test period, more than 10 sessions from the trade (the ±10-session window was biased on pure noise).
+- Matched random entries: 10 per trade, same ticker, identical barrier and cost rules. **Changed 2026-12-03 (approved, before any results):** entry days anywhere in the test period, more than 10 sessions from the trade (the ±10-session window was biased on pure noise).
 - Placebo strategy: the same setups run on placebo events.
 
 **Pass (FROZEN):**
@@ -164,8 +163,8 @@ A zone disappears when its last pivot leaves the 120-session window. Being broke
 
 Positive returns alone are **not** enough: long-only S&P 500 trades are positive on average because of market drift.
 
-### 6.6 Portfolio rules (the user's top-K requirement)
-- $10k starting equity, max **K = 6** concurrent positions (user's range was 5–8), max 2 per sector.
+### 6.6 Portfolio rules (top-K requirement)
+- $10k starting equity, max **K = 6** concurrent positions (allowed range 5–8), max 2 per sector.
 - Each day: free slots = K − open positions − pending E2 orders. New signals are ranked by EV_R, and the best fill the free slots.
 - Only signals with EV_R > 0 are taken; slots are never filled just because they're empty. Zero trades is acceptable.
 - No swapping: open positions are never closed to make room.
@@ -237,7 +236,7 @@ Positive returns alone are **not** enough: long-only S&P 500 trades are positive
 
 ---
 
-## 8. Sprint plan (1–2 week sprints, two people)
+## 8. Sprint plan (1–2 week sprints)
 
 | Sprint | Goal | Done when |
 |---|---|---|
@@ -281,8 +280,8 @@ Positive returns alone are **not** enough: long-only S&P 500 trades are positive
 
 ## 10. Data
 
-- The user's ~6 GB of Parquet files on another computer is the primary source; it's being copied to this machine (keep it in a permanent folder such as `D:\trading-data\raw\`, read-only). Query it with DuckDB or Polars; don't load everything into memory.
-- **Survivorship bias is accepted for beta** (the user's decision). Effects:
+- The ~6 GB of Parquet files is the primary source (keep it in a permanent folder such as `D:\trading-data\raw\`, read-only). Query it with DuckDB or Polars; don't load everything into memory.
+- **Survivorship bias is accepted for beta** (decision). Effects:
   - Comparisons against controls are mostly protected.
   - Absolute returns and S1 (support bounce) will look optimistic.
   - Prefer recent backtest windows (7–10 years) and label runs "survivor universe".
@@ -306,7 +305,7 @@ Positive returns alone are **not** enough: long-only S&P 500 trades are positive
 
 ---
 
-## 12. Partner's test task
+## 12. Trade simulator task
 
 **Build the trade simulator** (component 9). The full brief is in `docs/task_brief_trade_simulator.pdf`. It takes one order and daily bars, and returns fill, exit, exit reason, R multiple and net return after costs.
 
@@ -319,15 +318,15 @@ Seven rules:
 6. Time exit after `max_hold` sessions.
 7. Costs: net = exit × (1 − c) ÷ (entry × (1 + c)) − 1.
 
-**Deliberate gap:** the brief doesn't say what happens when the price series ends before the trade finishes. Whether the partner notices it and documents a choice is part of the evaluation.
+**Deliberate gap:** the brief doesn't say what happens when the price series ends before the trade finishes. Noticing it and documenting a choice was part of the evaluation.
 
-**No answer key** was written (the user chose "brief only").
+**No answer key** was written ("brief only").
 
 ---
 
 ## 13. Next steps
 
-1. Gate 1 failed on development (2026-12-03); the overnight zone-source search found no robust edge; H-BREAK-1 (zones as breakouts, S2 trades) was rejected on development (2026-12-04). Owner decision needed: S/R as meta-labeler features only, a new pre-registered hypothesis (post-breakout reversal, longer horizon, Phase 3 intraday entries), or pause the S/R line. Owner chose Phase 3 intraday entries (2026-12-04): first get 2011–2022 intraday data (`docs/intraday_data_options.pdf`).
-2. Build the feature builder (Phase 1 signals → Gowtham's training table).
+1. Gate 1 failed on development (2026-12-03); the overnight zone-source search found no robust edge; H-BREAK-1 (zones as breakouts, S2 trades) was rejected on development (2026-12-04). Decision needed: S/R as meta-labeler features only, a new pre-registered hypothesis (post-breakout reversal, longer horizon, Phase 3 intraday entries), or pause the S/R line. Chosen 2026-12-04: Phase 3 intraday entries; first get 2011–2022 intraday data (`docs/intraday_data_options.pdf`).
+2. Build the feature builder (Phase 1 signals → the training table).
 3. Build the engine ML ranking layer (`sr_ml_v1`) against his `ModelSet`.
 4. Phase 1 / Gate 2 only after Gate 1 passes.

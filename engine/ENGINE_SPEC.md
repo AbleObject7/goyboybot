@@ -19,11 +19,11 @@ Open the repo in VS Code and give Claude prompts like:
 Rules for any Claude session building the engine:
 - **Build one milestone at a time**, in order (section 4). Don't start the next until the current one's acceptance criteria pass.
 - **Tests first** for every rule in this spec. Use small handmade price series with known answers.
-- **Don't modify** `engine/data/` (Gowtham's data layer), `ml/` (Gowtham's ML pipeline) or `trade-simulator/`. Until the data layer exists, use the temporary feed in M1.
-- **Don't change the contracts** in section 3 without asking the user.
+- **Don't modify** `engine/data/` (the data layer), `ml/` (the ML pipeline) or `trade-simulator/`. Until the data layer exists, use the temporary feed in M1.
+- **Don't change the contracts** in section 3 without an explicit decision.
 - **Keep the platform neutral** (section 1.2). If a feature sounds like a trading decision, it belongs in a strategy file, not the engine.
 - Ask before adding a dependency that isn't in section 2.
-- Commit and push only when the user asks; work on a branch (e.g. `feature/engine-m1`).
+- Commit and push only when asked; work on a branch (e.g. `feature/engine-m1`).
 
 ---
 
@@ -71,7 +71,7 @@ The platform enforces only realism: no spending cash you don't have, fills only 
 | F19 | Drawdown chart and live stats for strategy and baselines | M4 |
 | F20 | Positions, orders/fills and strategy journal panels | M4 |
 | F21 | Research safeguards: split guard (locked test), trial registry, fingerprints, determinism | M5 |
-| F22 | ML strategies: a ranking layer that uses Gowtham's `ModelSet` | M6 |
+| F22 | ML strategies: a ranking layer that uses the `ModelSet` | M6 |
 
 ---
 
@@ -95,7 +95,7 @@ Drive C: on the main machine is nearly full: keep `data/` and `runs/` paths conf
 
 ### 3.1 Data
 - Format: README section 5 (Parquet, `data/bars/year=YYYY/`, split-adjusted OHLCV + `close_tr`, calendar, optional membership and sectors).
-- The real data feed is built by Gowtham in `engine/data/feed.py` with this interface. The engine depends **only** on it:
+- The real data feed is built in the data layer, `engine/data/feed.py`, with this interface. The engine depends **only** on it:
 
 | Method | Returns |
 |---|---|
@@ -109,7 +109,7 @@ Drive C: on the main machine is nearly full: keep `data/` and `runs/` paths conf
 
 Any read of a future date raises `LookAheadError`.
 
-**Until Gowtham's feed exists**, M1 builds `engine/feed_temp.py` with the same interface (simple, in-memory, plus a synthetic data generator). Swapping it out must need no other code changes.
+**Until the feed exists**, M1 builds `engine/feed_temp.py` with the same interface (simple, in-memory, plus a synthetic data generator). Swapping it out must need no other code changes.
 
 ### 3.2 Strategy files
 Format: README section 6.
@@ -121,7 +121,7 @@ Format: README section 6.
   - `ctx.journal.log`, `ctx.mark`, `ctx.draw_zone`;
   - `ctx.rng`, `ctx.state`.
 
-### 3.3 ML ranking (Gowtham's ML brief, Part 1 section 9)
+### 3.3 ML ranking (the ML brief, Part 1 section 9)
 `ModelSet.load(path)` → `.for_date(date)` → `MLRanker.score(df)` returns `p_target, p_stop, p_timeout, ev_r`. The engine only calls this from a ranking layer (M6).
 
 ### 3.4 Run output
@@ -164,7 +164,7 @@ README section 11: `meta.json`, `equity.parquet`, `orders.parquet`, `fills.parqu
 
 **Acceptance criteria:**
 - [x] Scripted-bar tests for every fill rule above.
-- [x] **Cross-check with Gowtham's simulator:** for at least 50 random single-trade scenarios (market, limit and stop entries with brackets), the engine's entry/exit dates, prices and reasons match `trade-simulator/trade_simulator.py::simulate_trade` exactly. Run it as a test that imports his module.
+- [x] **Cross-check with the simulator:** for at least 50 random single-trade scenarios (market, limit and stop entries with brackets), the engine's entry/exit dates, prices and reasons match `trade-simulator/trade_simulator.py::simulate_trade` exactly. Run it as a test that imports his module.
 - [x] **Truncation test:** a run stopped at date X matches the full run up to X exactly.
 - [x] **Determinism test:** same config + seed → identical run folders.
 - [x] Look-ahead test: any feed access beyond today raises `LookAheadError`.
@@ -302,15 +302,15 @@ Plus `{"type":"status", "state":"playing|paused|finished", "date":..., "frontier
 - [x] Every batch run appears in the registry, including failed ones.
 
 ### M6 — Real layers and ML (later)
-- Replace the temporary feed with Gowtham's `engine/data/feed.py` (contract 3.1).
+- Replace the temporary feed with the `engine/data/feed.py` (contract 3.1).
 - Real layers from `docs/research_spec_v1.pdf`: zones, events, setups S1/S2, entries E1/E2, random ranking, fixed-risk sizing → `strategies/sr_rules_v1.py`.
 - ML ranking layer `layers/ranking/ml_ev_v1.py` using contract 3.3 → `strategies/sr_ml_v1.py`.
 
 **Status (2026-12-02):**
 - [x] `strategies/sr_rules_v1.py` built on streaming layers (`layers/zones/stream_v1.py`, `layers/setups/tracker_v1.py`) that equal the batch layers bit for bit, day by day (`tests/layers/test_streaming.py`).
 - [x] Engine trades equal the Phase 1 research trades exactly, E1 and E2, when slots and cash don't bind (`tests/engine/test_sr_rules.py`; catches 3 of 3 planted bugs).
-- [ ] Real feed: waits for Gowtham's `engine/data/feed.py`.
-- [ ] ML ranking layer: waits for Gowtham's `ModelSet` (contract 3.3).
+- [ ] Real feed: waits for the `engine/data/feed.py`.
+- [ ] ML ranking layer: waits for the `ModelSet` (contract 3.3).
 
 ---
 

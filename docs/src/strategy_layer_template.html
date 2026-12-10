@@ -68,7 +68,7 @@ ol, ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
 <tr><td>6 Setups</td><td><code>layers/setups/setups_v1.py</code></td><td>events + bars → signals (<code>signal_id, setup, entry_variant, signal_date, order_type, order_price, stop_distance, target_distance, max_hold …</code>)</td><td>S1 window 3, S2 window 5, invalidation 1 ATR, stop 1, target 2, hold 5 <span class="tag beta">beta</span></td></tr>
 <tr><td>7 Trade sim</td><td><code>trade-simulator/</code>, <code>research/phase1_v1.py</code></td><td>signal + bars → fill, exit, exit_reason (target/stop/time), r_multiple, net return</td><td>costs 5 bps per side <span class="tag frz">FROZEN</span></td></tr>
 <tr><td>8 Features</td><td><span class="tag prop">to build</span> <code>research/features_v1.py</code></td><td>signals + bars → <code>f_*</code> columns as of signal close</td><td>section 5</td></tr>
-<tr><td>9 Combiner</td><td><code>ml/</code> (Gowtham)</td><td>training table → models → p_target, p_stop, p_timeout, ev_r</td><td><code>configs/ml.yaml</code></td></tr>
+<tr><td>9 Combiner</td><td><code>ml/</code></td><td>training table → models → p_target, p_stop, p_timeout, ev_r</td><td><code>configs/ml.yaml</code></td></tr>
 <tr><td>10 Portfolio</td><td><code>research/portfolio_v1.py</code>, engine strategy</td><td>ranked signals → positions, equity</td><td>K 6, 1% risk, notional ≤ equity/K, EV_R &gt; 0 <span class="tag beta">beta</span></td></tr>
 </table>
 <div class="box"><b>The zone-source interface</b> (any new zone method must provide it, so Phase 0, the placebo, events and the engine work unchanged):

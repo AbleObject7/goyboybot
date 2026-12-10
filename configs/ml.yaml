@@ -1,4 +1,4 @@
-# Real-data ML config: a copy of Gowtham's configs/ml.template.yaml with the locked test aligned
+# Real-data ML config: a copy of the configs/ml.template.yaml with the locked test aligned
 # to the FROZEN splits (configs/splits.yaml, frozen 2026-12-03): test from 2023-01-01.
 # Walk-forward test years run up to 2022; report 2020-2022 (validation) separately from 2011-2019.
 # data.path is a placeholder until the feature builder writes the real training table.

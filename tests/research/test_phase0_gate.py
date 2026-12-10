@@ -1,5 +1,5 @@
 """Gate 1 = delta criterion (delta >= 3 pp, CI low > 0) AND null check (day-shuffled data: CI contains 0).
-Decided by the user on 2026-12-02, before any real data was seen."""
+Decided on 2026-12-02, before any real data was seen."""
 import pandas as pd
 
 from research.phase0_v1 import combine_gate, format_report, run_phase0

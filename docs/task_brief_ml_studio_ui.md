@@ -1,6 +1,6 @@
 # Task Brief: ML Training Studio UI
 
-*December 1, 2026 · For Gowtham · Part 2 of the ML brief (`docs/task_brief_ml_pipeline.pdf`) · Estimate: 2–3 weeks part-time*
+*December 1, 2026 · Part 2 of the ML brief (`docs/task_brief_ml_pipeline.pdf`) · Estimate: 2–3 weeks part-time*
 
 ## 1. The task
 

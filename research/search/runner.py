@@ -11,7 +11,7 @@ and test are never read. Rules fixed before the first run (engine/DEVLOG.md, "Ov
   confirm  the ~other liquid tickers ("confirm set", never used in screening), full development
            2011-2019, plus the day-shuffled null check. "Candidate" = the Gate 1 rule holds there
            (delta >= 3 pp, CI low > 0, null CI contains 0). A candidate is still only a hypothesis
-           for the strategy owner: validation is the real test and is not run here.
+           validation is the real test and is not run here.
 
 Usage: python -m research.search.runner --round NAME --plan PLAN [--minutes M]
 """
@@ -38,7 +38,7 @@ from layers.universe.liquidity_v1 import eligible
 from research.phase0_v1 import add_features, analyze
 from research.search.sources import SOURCES, rel_volume
 
-DATA = "C:/Users/aryac/Downloads/ticker_data/ticker_data"
+DATA = os.environ.get("TICKER_DATA", "../ticker_data/ticker_data")
 OUT = Path("runs/search")
 DEV_END = pd.Timestamp("2019-12-31")
 SEARCH = (pd.Timestamp("2011-01-03"), pd.Timestamp("2016-12-30"))

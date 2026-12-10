@@ -1,4 +1,4 @@
-"""The engine's broker must match Gowtham's trade simulator exactly (ENGINE_SPEC M1).
+"""The engine's broker must match the trade simulator exactly (ENGINE_SPEC M1).
 
 Each scenario: one ticker, random bars, one bracket order submitted at a signal
 close. The simulator and the engine must agree on entry/exit dates, prices,

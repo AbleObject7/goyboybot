@@ -1,4 +1,4 @@
-# Research splits (brief section 10). FROZEN by the user on 2026-12-03, before any research result
+# Research splits (brief section 10). FROZEN on 2026-12-03, before any research result
 # on real data was seen. Never change (FROZEN item, brief section 9).
 # Data: ticker folder, daily 2010-01-04 -> 2026-07-15; suggested end 2026-06-09 (loader rule T7).
 # 2010 is warm-up only: history for ATR, pivots, 120-session zones and the 60-day liquidity filter.

@@ -28,7 +28,7 @@ This is not an exact-price prediction project, nor is its primary objective next
 
 | Status | Meaning |
 |---|---|
-| Agreed | Explicitly selected by the user during discussion. |
+| Agreed | Explicitly selected during discussion. |
 | Working design | Proposed architecture or research principle carried forward in the discussion; subject to revision. |
 | Provisional | Illustrative numerical setting, model choice, or technical approach requiring validation. |
 | Open | Not yet selected or designed in sufficient detail. |
@@ -126,7 +126,7 @@ The scanner triggers **inference, not training**. Model fitting and recalibratio
 
 Working allocation of responsibility:
 
-| Decision | Owner |
+| Decision | Responsible |
 |---|---|
 | Stock selection and event detection | Rules and mathematical scoring |
 | Setup identification | Rules identify candidate interactions; ML evaluates possible outcomes |
@@ -564,4 +564,4 @@ Key unresolved decisions before implementation:
 
 ## 15. Implementation boundary
 
-Do not begin coding, training models, setting up broker integrations or executing trades until the user explicitly authorizes development. This document is a full record of the specification as currently discussed, not a claim that all details have been decided. Future iterations should challenge assumptions, revise provisional settings, document changes, and preserve a rigorous research baseline.
+Do not begin coding, training models, setting up broker integrations or executing trades until development is explicitly authorized. This document is a full record of the specification as currently discussed, not a claim that all details have been decided. Future iterations should challenge assumptions, revise provisional settings, document changes, and preserve a rigorous research baseline.

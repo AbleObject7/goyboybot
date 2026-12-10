@@ -24,9 +24,9 @@ ol, ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
 </style></head><body>
 
 <h1>Research playbook</h1>
-<div class="sub">How to explore hypotheses and branches in the S/R research system, safely. For Gowtham. Version 1, 2026-12-03.</div>
+<div class="sub">How to explore hypotheses and branches in the S/R research system, safely. Version 1, 2026-12-03.</div>
 
-<div class="box"><b>In one paragraph.</b> Every idea is a <i>hypothesis</i> with a card that is written and approved <b>before</b> anything runs. It is built as a <b>new versioned layer</b> on its own git branch, tested on handmade price series, then run through the same tests as everything else (Phase 0 → Phase 1 → Phase 2), <b>on development data only</b>. Every run goes into the trial registry, failures included. Only a hypothesis that passes on development is ever run on validation, once, and only after the strategy owner says so. The locked test is used once, at the very end.</div>
+<div class="box"><b>In one paragraph.</b> Every idea is a <i>hypothesis</i> with a card that is written and approved <b>before</b> anything runs. It is built as a <b>new versioned layer</b> on its own git branch, tested on handmade price series, then run through the same tests as everything else (Phase 0 → Phase 1 → Phase 2), <b>on development data only</b>. Every run goes into the trial registry, failures included. Only a hypothesis that passes on development is ever run on validation, once, and only after an explicit go decision. The locked test is used once, at the very end.</div>
 
 <h2>1. Where the research stands</h2>
 <table>
@@ -42,7 +42,7 @@ ol, ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
 <table>
 <tr><th style="width:26%">Rule</th><th>What it means in practice</th></tr>
 <tr><td>No look-ahead</td><td>Everything on day t uses bars up to t's close. Pivots count only after confirmation. Orders fill at the next open or later. Every new layer gets a <b>truncation test</b>: computed on data cut at a date, it must equal the full-history values up to that date.</td></tr>
-<tr><td>Development only</td><td>Explore, tune and diagnose on <b>2011–2019</b> only. Never look at 2020 or later "just to see". The split guard refuses periods that touch the test split, and validation runs need the owner's go-ahead.</td></tr>
+<tr><td>Development only</td><td>Explore, tune and diagnose on <b>2011–2019</b> only. Never look at 2020 or later "just to see". The split guard refuses periods that touch the test split, and validation runs need an explicit go-ahead.</td></tr>
 <tr><td>Pre-register</td><td>Write the hypothesis card (template in section 6) with exact parameters <b>before</b> the run, and get it approved. Changing parameters after seeing a result makes it a new hypothesis with a new card.</td></tr>
 <tr><td>Registry</td><td>Every run goes through the command line with <code>--notes "H04 ..."</code>, so it lands in <code>runs/registry.parquet</code>. Failed runs stay there.</td></tr>
 <tr><td>Frozen items</td><td>Never changed: the Phase 0 metric (P(reaction before break), Δ ≥ 3 pp, CI low > 0, plus the null check), the cost model (5 bps per side, may only get more conservative), the Phase 1 and 2 pass criteria, and the split dates.</td></tr>
@@ -59,12 +59,12 @@ ol, ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
 <rect x="320" y="20" width="88" height="46" rx="5"/><rect x="426" y="20" width="88" height="46" rx="5"/><rect x="532" y="20" width="96" height="46" rx="5"/></g>
 <rect x="646" y="20" width="110" height="46" rx="5" fill="#f0f8f2" stroke="#2f8a4c"/>
 <g text-anchor="middle" fill="#1d2430">
-<text x="46" y="40">1. Card</text><text x="46" y="55" font-size="9" fill="#5a6577">owner approves</text>
+<text x="46" y="40">1. Card</text><text x="46" y="55" font-size="9" fill="#5a6577">card approved</text>
 <text x="152" y="40">2. Branch</text><text x="152" y="55" font-size="9" fill="#5a6577">research/hNN-…</text>
 <text x="258" y="40">3. Build v-new</text><text x="258" y="55" font-size="9" fill="#5a6577">+ handmade tests</text>
 <text x="364" y="40">4. Run on dev</text><text x="364" y="55" font-size="9" fill="#5a6577">registry, notes</text>
 <text x="470" y="40">5. Result card</text><text x="470" y="55" font-size="9" fill="#5a6577">pass / fail</text>
-<text x="580" y="40">6. Validation</text><text x="580" y="55" font-size="9" fill="#5a6577">once, owner says</text>
+<text x="580" y="40">6. Validation</text><text x="580" y="55" font-size="9" fill="#5a6577">once, on approval</text>
 <text x="701" y="40">7. Next phase</text><text x="701" y="55" font-size="9" fill="#5a6577">or merge as feature</text></g>
 <g stroke="#5a6577" marker-end="url(#a)"><line x1="90" y1="43" x2="106" y2="43"/><line x1="196" y1="43" x2="212" y2="43"/><line x1="302" y1="43" x2="318" y2="43"/><line x1="408" y1="43" x2="424" y2="43"/><line x1="514" y1="43" x2="530" y2="43"/><line x1="628" y1="43" x2="644" y2="43"/></g>
 <text x="470" y="90" text-anchor="middle" font-size="9" fill="#8a2412">fail → write it up, stop; never re-tune until it passes</text>
@@ -76,7 +76,7 @@ ol, ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
 <li><b>One branch per hypothesis:</b> <code>research/h04-volume-profile</code>, <code>research/h06-donchian</code>, and so on. Small, independent, easy to drop.</li>
 <li><b>What goes on the branch:</b> the new layer file(s), their tests, the hypothesis card <code>research/hypotheses/H04.md</code> and its result card. Never <code>runs/</code>, <code>data/</code>, <code>models/</code> or <code>ml_runs/</code> (gitignored).</li>
 <li><b>Merging:</b> a hypothesis that passes, or a layer that is useful as an ML feature, is merged into the base by pull request. A failed hypothesis's branch stays unmerged but keeps its result card, and its registry row stays.</li>
-<li><b>Ownership:</b> strategy layers are reviewed by the strategy owner; Gowtham keeps owning <code>engine/data/</code>, <code>ml/</code> and <code>trade-simulator/</code>.</li>
+<li><b>Review:</b> strategy layers are reviewed before they run; <code>engine/data/</code>, <code>ml/</code> and <code>trade-simulator/</code> change only on their own branches.</li>
 </ul>
 
 <h3>Budget against data-mining</h3>
@@ -84,10 +84,10 @@ ol, ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
 
 <h2>4. How to run things</h2>
 <pre># data check (cleaning report)
-python -m engine.ticker_folder C:/Users/aryac/Downloads/ticker_data/ticker_data
+python -m engine.ticker_folder <ticker_data folder>
 
 # Phase 0 on development (about 8 min with 8 workers)
-python -m research.phase0_v1 --bars C:/Users/aryac/Downloads/ticker_data/ticker_data \
+python -m research.phase0_v1 --bars <ticker_data folder> \
     --start 2011-01-03 --end 2019-12-31 --out runs/phase0/h04_dev --workers 8 --notes "H04 volume-profile zones"
 
 # diagnostics on a Phase 0 run folder (descriptive only)
@@ -102,7 +102,7 @@ python -m ml.train --data data/ml/training_table.parquet --config configs/ml_dev
 
 # full test suite
 python -m pytest -q -p no:warnings</pre>
-<div class="box"><b>Needed first (engineering, Gowtham):</b> Phase 0 currently builds zones only with <code>zones_v1</code> (inside <code>research/phase0_v1.run_ticker</code>). Add a <code>--zones module:function</code> option so any zone source with the standard interface (template doc, section 3) runs through Phase 0, placebo and diagnostics unchanged. The default stays <code>layers.zones.zones_v1:zone_maps</code>; a test shows the default reproduces H00 exactly.</div>
+<div class="box"><b>Needed first (engineering):</b> Phase 0 currently builds zones only with <code>zones_v1</code> (inside <code>research/phase0_v1.run_ticker</code>). Add a <code>--zones module:function</code> option so any zone source with the standard interface (template doc, section 3) runs through Phase 0, placebo and diagnostics unchanged. The default stays <code>layers.zones.zones_v1:zone_maps</code>; a test shows the default reproduces H00 exactly.</div>
 
 <h2 class="pb">5. Hypothesis backlog</h2>
 <p>Numbers are beta defaults. Each line becomes a full card before it runs. "Test" names the gate it must pass; Phase 0 hypotheses use the frozen Gate 1 rule (Δ ≥ 3 pp, CI low > 0, null check CI contains 0) on development.</p>
@@ -117,15 +117,15 @@ python -m pytest -q -p no:warnings</pre>
 <tr><td>H06</td><td>Donchian levels</td><td>Prior 20- and 55-day highest high and lowest low as zones, 0.5 ATR wide, centred on the level.</td><td>Widely watched breakout levels (and they fit the diagnosis: breaks at recent highs).</td><td>Gate 1</td></tr>
 <tr><td>H07</td><td>Fibonacci zones</td><td>38.2 / 50 / 61.8% retracements of the last major swing (10-bar pivots, swing ≥ 3 ATR), 0.5 ATR wide.</td><td>Self-fulfilling levels that many traders mark.</td><td>Gate 1</td></tr>
 <tr><td>H08</td><td>Confluence</td><td>Zones where ≥ 2 sources (pivots, volume profile, Donchian, Fibonacci) are within 0.25 ATR; merged, capped at 1 ATR.</td><td>Agreement between independent methods marks a stronger level.</td><td>Gate 1</td></tr>
-<tr><td>H09</td><td>Breakout at resistance <span class="tag todo">owner decision</span></td><td>New, separately pre-registered metric: P(break before reaction) at real vs placebo resistance. Development has already hinted at it, so <b>validation is its first clean test</b>.</td><td>Diagnosis: real recent highs get broken more than random levels.</td><td>New metric, written first</td></tr>
+<tr><td>H09</td><td>Breakout at resistance <span class="tag todo">decided</span></td><td>New, separately pre-registered metric: P(break before reaction) at real vs placebo resistance. Development has already hinted at it, so <b>validation is its first clean test</b>.</td><td>Diagnosis: real recent highs get broken more than random levels.</td><td>New metric, written first</td></tr>
 <tr><td>F01</td><td>Context features <span class="tag new">Phase 2 only</span></td><td>Bollinger %B, bandwidth, squeeze; Donchian position; relative volume; volume climax; trend and market context. Features for the ML combiner, not zones.</td><td>Context changes which setups work.</td><td>Gate 3 (later); ML dry run now</td></tr>
 </table>
-<div class="box">Suggested first round (owner to confirm): <b>H01, H02, H03, H04</b>. That's two structural fixes, one control and the strongest new source. H06–H08 form the second round. H08 needs H04, H06 and H07 built first.</div>
+<div class="box">Suggested first round (to confirm): <b>H01, H02, H03, H04</b>. That's two structural fixes, one control and the strongest new source. H06–H08 form the second round. H08 needs H04, H06 and H07 built first.</div>
 
 <h2>6. Templates</h2>
 <h3>Hypothesis card: <code>research/hypotheses/HNN.md</code> (written and approved before the run)</h3>
 <pre># HNN: short name
-Status: draft | approved (owner, date) | run | passed | failed
+Status: draft | approved (date) | run | passed | failed
 Branch: research/hNN-slug
 Layer files: layers/zones/&lt;source&gt;_v1.py (new), tests/layers/test_&lt;source&gt;.py
 
@@ -158,11 +158,11 @@ null check: delta ..., CI [..., ...] → OK / FAIL
 balance after stratification (worst feature): ...
 Gate: PASS / FAIL
 Descriptive notes (not evidence): by side, by pivot count, diagnostics summary
-Decision (owner): go to validation | stop | new card HMM</pre>
+Decision: go to validation | stop | new card HMM</pre>
 
-<h2>7. What Gowtham builds, what the owner decides</h2>
+<h2>7. Engineering work and strategy decisions</h2>
 <table>
-<tr><th style="width:50%">Gowtham (engineering, fully specified)</th><th>Strategy owner</th></tr>
+<tr><th style="width:50%">Engineering (fully specified)</th><th>Strategy decisions</th></tr>
 <tr><td>
 <ul><li>The <code>--zones</code> plug-in option for Phase 0 (section 4).</li>
 <li>Indicator and zone-source modules from the formulas in the template doc, with handmade-series and truncation tests.</li>
@@ -177,7 +177,7 @@ Decision (owner): go to validation | stop | new card HMM</pre>
 <li>Which features make economic sense.</li></ul></td></tr>
 </table>
 
-<h2>8. Before Gowtham can start</h2>
-<div class="box warn">The engine, layers, Phase 0/1, diagnostics and frozen configs exist only as <b>uncommitted files on the owner's machine</b> (branch <code>feature/engine-m1</code>). They need to be committed and pushed to GitHub before Gowtham can branch from them. His ML files were also copied in unmerged, so merge his <code>feature/ml-pipeline</code> and <code>feature/ml-studio</code> PRs first (or delete the copies before merging) to avoid conflicts. Gowtham also needs a copy of the ticker data folder (read-only) at a path he sets in his own config.</div>
+<h2>8. Before work can start</h2>
+<div class="box warn">The engine, layers, Phase 0/1, diagnostics and frozen configs are now on <code>main</code>, merged with the ML pipeline and the Training Studio. New work branches from <code>main</code>. Each machine needs a read-only copy of the ticker data folder at a path set in its own config.</div>
 
 </body></html>

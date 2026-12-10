@@ -1,4 +1,4 @@
-"""Point-in-time liquidity universe, v1 (user decision 2026-12-03: a liquidity filter, because the
+"""Point-in-time liquidity universe, v1 (decision 2026-12-03: a liquidity filter, because the
 data has no S&P 500 membership).
 
 A ticker is in the universe on day t if, as of t's close (data up to t only, so no look-ahead):

@@ -1,6 +1,6 @@
-# The user's real data: the ticker_data folder as downloaded (one Parquet file per ticker under daily/).
+# The real data: the ticker_data folder as downloaded (one Parquet file per ticker under daily/).
 # Loaded as-is and cleaned in memory by engine/ticker_folder.py; the folder is never changed.
-# Check the cleaning report first: python -m engine.ticker_folder C:/Users/aryac/Downloads/ticker_data/ticker_data
+# Check the cleaning report first: python -m engine.ticker_folder ../ticker_data/ticker_data
 # Batch: python -m engine.run --strategy strategies/sr_rules_v1.py --config configs/ticker_data.yaml
 # Live:  python -m ui.server, pick this config (or type the folder into "Data folder"), press Start.
 # Universe: the liquidity filter (layers/universe/liquidity_v1), on in strategies/sr_rules_v1 by default.
@@ -19,7 +19,7 @@ costs:
   commission_bps: 1
   slippage_bps: 4
 data:
-  bars_path: C:/Users/aryac/Downloads/ticker_data/ticker_data
+  bars_path: ../ticker_data/ticker_data   # relative to the repo root; change to your copy
   warmup: 300
 baselines:
   - strategies/buy_and_hold_spy.py

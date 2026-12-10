@@ -1,6 +1,6 @@
 """Temporary data feed and synthetic data generator.
 
-Stand-in for Gowtham's ``engine/data/feed.py`` (ENGINE_SPEC contract 3.1). Same
+Stand-in for the data layer's ``engine/data/feed.py`` (ENGINE_SPEC contract 3.1). Same
 interface, simple in-memory implementation. Swap the import in
 ``engine/runner.py::make_feed`` when the real feed exists.
 
@@ -52,7 +52,7 @@ class DataFeed:
         bars_path = Path(bars_path)
         self.load_report = None
         from engine.ticker_folder import is_ticker_folder, load_ticker_folder
-        if is_ticker_folder(bars_path):            # the user's folder as-is: one file per ticker
+        if is_ticker_folder(bars_path):            # the ticker folder as-is: one file per ticker
             res = load_ticker_folder(bars_path, end=end)
             self.load_report = res.report
             self._build(res.bars, start, end, warmup, res.calendar)

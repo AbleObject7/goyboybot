@@ -23,7 +23,7 @@ ol, ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
 </style></head><body>
 
 <h1>Intraday data for Phase 3</h1>
-<div class="sub">Options, recommendation, and the data task for Gowtham. Version 1, 2026-12-04.</div>
+<div class="sub">Options, recommendation, and the data-layer task. Version 1, 2026-12-04.</div>
 
 <div class="box warn"><b>Why we need it.</b> Daily entries failed Gate 2: no S1/S2 × E1/E2 variant beat matched random entries on development. Section 5 of the brief names intraday entries (Phase 3) as the next step. The only intraday data we have, <code>intraday_1h/</code> (300 tickers), runs from 2023-07-18 to 2026-06-12. That is entirely inside the <b>frozen locked test</b> (2023-01-01 → 2026-06-09), so we can't research on it. We need intraday bars for <b>development (2011–2019) and validation (2020–2022)</b>.</div>
 
@@ -50,13 +50,13 @@ ol, ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
 <p style="font-size:8.5pt;color:#5a6577">Sources: firstratedata.com/b/22, kibot.com (all-stocks 1-minute page), marketparquet.com/data/stocks, massive.com/pricing and its knowledge base (history windows by plan), docs.alpaca.markets (market data API), databento.com/docs. Licence terms were not visible on most pages and must be read before buying.</p>
 
 <h2>3. Recommendation</h2>
-<div class="box ok"><b>Step 1 (free): test MarketParquet's free sample first.</b> Gowtham runs the validator (section 5) on the sample against our daily bars. If it passes and the licence allows private research use and keeping the files, <b>the owner buys the $79 archive</b>. The cost is trivial, the history (2000–2026) and delisted coverage are complete, and it is already Parquet with 1-hour bars.<br>
+<div class="box ok"><b>Step 1 (free): test MarketParquet's free sample first.</b> Run the validator (section 5) on the sample against our daily bars. If it passes and the licence allows private research use and keeping the files, <b>buy the $79 archive</b>. The cost is trivial, the history (2000–2026) and delisted coverage are complete, and it is already Parquet with 1-hour bars.<br>
 <b>Fallback, in order:</b> (1) FirstRate Stocks Complete (ask for the one-time price; split- and dividend-adjusted, with a long track record); (2) Massive Advanced for one month ($199) to bulk-download flat files for 2011–2022, but only if the licence lets us keep downloads after cancelling; (3) Kibot ($3,000): complete, but costly.<br>
 <b>Free cross-check:</b> a free Alpaca account gives SIP bars from 2016. Comparing about 20 tickers over 2016–2022 with the purchased data is a cheap second opinion on quality.</div>
-<div class="box warn"><b>Two rules.</b> (1) <b>Purchases and account sign-ups are done by the owner</b>, not by Claude, and not with shared credentials in code. (2) <b>Store only up to 2022-12-31.</b> The converter drops every bar from 2023 on, so locked-test intraday prices never reach our research folders. The current <code>intraday_1h/</code> folder stays untouched until the final evaluation.</div>
+<div class="box warn"><b>Two rules.</b> (1) <b>Purchases and account sign-ups are done by hand</b>, never by an automated tool and never with shared credentials in code. (2) <b>Store only up to 2022-12-31.</b> The converter drops every bar from 2023 on, so locked-test intraday prices never reach our research folders. The current <code>intraday_1h/</code> folder stays untouched until the final evaluation.</div>
 
 <div class="pb"></div>
-<h2>4. Task for Gowtham: intraday history layer (<code>engine/data/intraday/</code>, branch <code>feature/intraday-data</code>)</h2>
+<h2>4. Task: intraday history layer (<code>engine/data/intraday/</code>, branch <code>feature/intraday-data</code>)</h2>
 <p>Engineering only: no strategy decisions. Inputs: the vendor files (sample first, then the full archive) in a read-only folder, for example <code>D:/trading-data/raw/intraday_vendor/</code>.</p>
 <h3>4.1 Converter: <code>convert.py</code></h3>
 <ul>
@@ -75,7 +75,7 @@ ol, ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
 <tr><td>Session shape: bar count per day, timestamps, timezone, no duplicates, high ≥ max(open, close), low ≤ min(open, close)</td><td>0 violations, or listed and explained</td></tr>
 <tr><td>No bar from 2023-01-01 on</td><td>0</td></tr>
 </table>
-<p>Output: <code>validation_report.md</code> with the numbers above, plus the 20 worst tickers by mismatch. The report goes to the owner before any purchase decision on the full archive.</p>
+<p>Output: <code>validation_report.md</code> with the numbers above, plus the 20 worst tickers by mismatch. The report is reviewed before any purchase decision on the full archive.</p>
 <h3>4.3 Loader and manifest</h3>
 <ul>
 <li><code>load_intraday(path, tickers=None, start=None, end=None)</code> returns a long DataFrame <code>ticker, datetime, open, high, low, close, volume</code>. It refuses dates outside the splits allowed by <code>configs/splits.yaml</code>, through the existing split guard, with the same rule as the daily loader.</li>
@@ -84,12 +84,12 @@ ol, ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
 <h3>4.4 Done when</h3>
 <ol>
 <li>Unit tests on handmade minute and hour series: session building, half days, the 2023 cut, split alignment, and loader refusal of the locked test.</li>
-<li>The validator report passes on the vendor sample, and the owner approves the purchase.</li>
+<li>The validator report passes on the vendor sample, and the purchase is approved.</li>
 <li>Full conversion runs, the validator passes on 2011–2022, and the manifest is written.</li>
-<li>No files are changed outside <code>engine/data/intraday/</code>, <code>tests/data/</code> and <code>.gitignore</code>. Strategy code and Phase 3 rules are not in scope: they come from the owner with Claude, in a separate pre-registered hypothesis card.</li>
+<li>No files are changed outside <code>engine/data/intraday/</code>, <code>tests/data/</code> and <code>.gitignore</code>. Strategy code and Phase 3 rules are not in scope: they come in a separate pre-registered hypothesis card.</li>
 </ol>
 
-<h2>5. What happens after the data arrives (owner + Claude)</h2>
+<h2>5. What happens after the data arrives</h2>
 <ul>
 <li>Pre-register a Phase 3 hypothesis before any intraday result. For example: <i>S2 breakout entered at the close of the first hour that closes above U, instead of the next daily open</i>, or <i>S1 bounce entered with a limit at U with true intraday fill order</i>. One primary variant; same exits; same costs or higher (intraday entries pay at least the same 5 bps).</li>
 <li>Gate: Phase 3's "better entries and net returns than daily" is judged against matched random <b>intraday</b> entries and against the daily version of the same setup, on development, then validation.</li>

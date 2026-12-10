@@ -1,4 +1,4 @@
-"""Loading a ticker folder as-is (one Parquet file per ticker under daily/, as the user's
+"""Loading a ticker folder as-is (one Parquet file per ticker under daily/, as the downloaded
 ticker_data download): conversion to the engine bar format and the cleaning rules."""
 import datetime as dt
 

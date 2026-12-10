@@ -6,16 +6,16 @@ Primary metric (FROZEN):
 pooled across sides; stratified when any balance feature has a standardized difference above 0.1;
 ambiguous events excluded and counted.
 
-Stratification method (user decision 2026-12-02, before any real data was seen): deciles of a
+Stratification method (decision 2026-12-02, before any real data was seen): deciles of a
 propensity score (logistic regression of real vs. placebo on all balance features) instead of the
 spec's position-in-range quintiles, which left a +2.3 pp bias on pure random-walk data. The spec's
 method stays available as balance_method="position".
 Delta criterion (FROZEN): delta >= 3 percentage points and the 95% CI lower bound > 0, with a block
 bootstrap over 20-session date blocks. Must hold in development and be confirmed in validation.
-Gate 1 (user decision 2026-12-02, before any real data) = delta criterion AND null check: the same
+Gate 1 (decision 2026-12-02, before any real data) = delta criterion AND null check: the same
 test on day-shuffled copies of the data must give a CI that contains 0. Only run_phase0 decides it.
 
-FROZEN (user-confirmed 2026-12-02, before any real data): "reaction before break" is computed among
+FROZEN (confirmed 2026-12-02, before any real data): "reaction before break" is computed among
 events that resolved as reaction or break; timeouts are excluded and counted. The alternative where
 timeouts count as no reaction is reported as a descriptive figure only.
 
@@ -387,7 +387,7 @@ def format_report(rep: dict) -> str:
 
 
 def combine_gate(rep: dict, null_rep: dict) -> dict:
-    """Gate 1 = delta criterion AND the null check (user decision 2026-12-02, before real data):
+    """Gate 1 = delta criterion AND the null check (decision 2026-12-02, before real data):
     on day-shuffled data the same design must find nothing, i.e. its CI must contain 0."""
     contains = bool(null_rep["ci_low"] <= 0 <= null_rep["ci_high"])
     rep["null_check"] = {"delta": null_rep["delta"], "ci_low": null_rep["ci_low"],

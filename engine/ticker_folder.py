@@ -1,4 +1,4 @@
-"""Load a ticker folder as-is: one Parquet file per ticker under `daily/` (the layout of the user's
+"""Load a ticker folder as-is: one Parquet file per ticker under `daily/` (the layout of the downloaded
 `ticker_data` download), converted in memory to the engine's bar format (README section 5.2).
 The folder itself is only read, never changed.
 

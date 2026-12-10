@@ -1,4 +1,5 @@
 """Phase 0 diagnostic (development only, 500-ticker sample): room from each event zone to the nearest other real zone."""
+import os
 import numpy as np, pandas as pd
 from concurrent.futures import ProcessPoolExecutor
 from engine.ticker_folder import load_bars
@@ -30,7 +31,7 @@ if __name__ == "__main__":
     rng = np.random.default_rng(0)
     tick = sorted(rng.choice(sorted(ev.ticker.unique()), 500, replace=False))
     ev = ev[ev.ticker.isin(tick)]
-    bars = load_bars("C:/Users/aryac/Downloads/ticker_data/ticker_data", tickers=tick)
+    bars = load_bars(os.environ.get("TICKER_DATA", "../ticker_data/ticker_data"), tickers=tick)
     bars = bars[pd.to_datetime(bars.date) <= pd.Timestamp("2019-12-31")]
     cols = ["event_id","kind","lower","upper","atr_a","side","activation_date"]
     by_t = {t: g[cols].to_dict("records") for t, g in ev.groupby("ticker")}
