@@ -1,0 +1,63 @@
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2330; --muted: #6b7385; --line: #e3e6ec;
+  --accent: #2f6fde; --up: #1f9d6b; --down: #d6455d; --zone: rgba(120, 90, 220, 0.55);
+  --warn: #b7791f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --panel: #1a1e26; --ink: #e6e9ef; --muted: #8b93a5; --line: #2a303b;
+    --accent: #6c9cff; --up: #3cc48e; --down: #ff6b81; --zone: rgba(170, 140, 255, 0.6);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.topbar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 8px 18px;
+  align-items: center; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.group.grow { flex: 1 1 280px; }
+label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+select, input, button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 6px; padding: 4px 8px; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.on { outline: 2px solid var(--accent); }
+#scrub { flex: 1 1 160px; min-width: 120px; }
+.date { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 92px; }
+.muted { color: var(--muted); font-variant-numeric: tabular-nums; }
+.pill { padding: 2px 8px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); }
+main { display: grid; gap: 12px; padding: 12px 16px 24px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.charts { grid-row: span 2; }
+.activity { grid-column: 1 / -1; }
+.panel-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+h2 { font-size: 14px; margin: 0; }
+h3 { font-size: 12px; margin: 0 0 6px; color: var(--muted); font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab { padding: 2px 8px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); }
+.tab button { border: 0; background: none; padding: 0 0 0 4px; color: var(--muted); }
+.grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.chart-box { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; position: relative; }
+.chart-box .label { position: absolute; top: 4px; left: 8px; z-index: 2; font-weight: 600; pointer-events: none; }
+.chart-box .chart { height: 260px; }
+.chart-equity { height: 260px; }
+.chart-dd { height: 120px; margin-top: 6px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.stats { margin-top: 8px; }
+.portfolio { overflow-x: auto; }
+.stats th { white-space: normal; word-break: break-word; vertical-align: bottom; }
+.stats th, .stats td, .list td, .list th { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.stats th:first-child, .stats td:first-child, .list td:first-child, .list th:first-child { text-align: left; }
+.cols { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.cols > div { max-height: 260px; overflow: auto; }
+.journal { grid-column: span 2; }
+.list td.kind-take { color: var(--up); } .list td.kind-skip { color: var(--warn); }
+.tooltip { position: fixed; z-index: 20; pointer-events: none; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px; box-shadow: 0 4px 16px rgba(0,0,0,.15); max-width: 280px; }
+.error { position: fixed; bottom: 16px; right: 16px; max-width: 520px; background: var(--down); color: #fff;
+  padding: 10px 12px; border-radius: 8px; }
+@media (max-width: 900px) {
+  main { grid-template-columns: 1fr; padding: 8px 16px; }
+  .charts { grid-row: auto; } .journal { grid-column: auto; }
+}

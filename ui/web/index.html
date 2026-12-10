@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine Replay</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="group">
+    <label>Strategy <select id="strategy"></select></label>
+    <label>Config <select id="config"></select></label>
+    <label>From <input id="from" type="date"></label>
+    <label>To <input id="to" type="date"></label>
+    <label>Tickers <input id="tickers" value="SPY,T001,T002,T003" size="18"></label>
+    <label title="Optional: a folder of per-ticker Parquet files (e.g. ticker_data). Empty = the config's data.">Data folder <input id="datafolder" placeholder="from config" size="22"></label>
+    <button id="start" class="primary">Start</button>
+  </div>
+  <div class="group">
+    <button id="play" disabled>Play</button>
+    <button id="step" disabled>Step</button>
+    <label class="speed">Speed <input id="speed" type="range" min="0" max="5" step="1" value="2">
+      <span id="speedLabel">5/s</span></label>
+    <button id="max" disabled>Max</button>
+  </div>
+  <div class="group grow">
+    <input id="scrub" type="range" min="0" max="0" value="0" disabled title="Rewind to any computed day">
+    <span class="date" id="date">—</span>
+    <span class="muted" id="rate"></span>
+    <span class="pill" id="state">idle</span>
+  </div>
+</header>
+
+<main>
+  <section class="panel charts">
+    <div class="panel-head">
+      <h2>Tickers</h2>
+      <div class="tabs" id="tabs"></div>
+      <input id="addTicker" placeholder="add ticker" size="8">
+    </div>
+    <div class="grid" id="chartGrid"></div>
+    <div id="tooltip" class="tooltip" hidden></div>
+  </section>
+
+  <section class="panel portfolio">
+    <div class="panel-head">
+      <h2>Portfolio</h2>
+      <label class="toggle"><input type="checkbox" id="logScale" checked> log scale</label>
+    </div>
+    <div id="equityChart" class="chart-equity"></div>
+    <div id="ddChart" class="chart-dd"></div>
+    <table class="stats" id="stats"></table>
+  </section>
+
+  <section class="panel activity">
+    <div class="panel-head"><h2>Activity</h2></div>
+    <div class="cols">
+      <div><h3>Positions</h3><table id="positions" class="list"></table></div>
+      <div><h3>Open orders</h3><table id="orders" class="list"></table></div>
+      <div><h3>Fills</h3><table id="fills" class="list"></table></div>
+      <div class="journal">
+        <h3>Journal <input id="journalFilter" placeholder="filter (kind, ticker, text)" size="22"></h3>
+        <table id="journal" class="list"></table>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="error" class="error" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

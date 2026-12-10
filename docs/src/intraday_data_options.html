@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Intraday data for Phase 3</title>
+<style>
+@page { size: A4; margin: 16mm 15mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; color: #1d2430; line-height: 1.45; }
+h1 { font-size: 21pt; margin: 0 0 2px; color: #13294b; }
+h2 { font-size: 13.5pt; color: #13294b; border-bottom: 2px solid #c9d4e5; padding-bottom: 3px; margin: 20px 0 8px; page-break-after: avoid; }
+h3 { font-size: 11pt; color: #23406e; margin: 13px 0 5px; page-break-after: avoid; }
+.sub { color: #5a6577; margin-bottom: 12px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9pt; }
+tr { page-break-inside: avoid; }
+th { background: #13294b; color: #fff; text-align: left; padding: 4px 6px; font-weight: 600; }
+td { border-bottom: 1px solid #dde3ec; padding: 4px 6px; vertical-align: top; }
+tr:nth-child(even) td { background: #f6f8fb; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; background: #eef2f8; padding: 0 3px; border-radius: 2px; }
+pre { font-family: Consolas, monospace; font-size: 8.4pt; background: #f3f6fa; border: 1px solid #d6dde8; border-radius: 4px; padding: 8px 10px; white-space: pre-wrap; page-break-inside: avoid; }
+.box { border-left: 4px solid #2c6bd1; background: #f1f6fe; padding: 7px 10px; margin: 8px 0; page-break-inside: avoid; }
+.warn { border-left-color: #c8452c; background: #fdf3f0; }
+.ok { border-left-color: #2f8a4c; background: #f0f8f2; }
+ol, ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
+.pb { page-break-before: always; }
+.y { color: #1f6036; font-weight: 600; } .n { color: #8a2412; font-weight: 600; } .q { color: #6e5300; font-weight: 600; }
+</style></head><body>
+
+<h1>Intraday data for Phase 3</h1>
+<div class="sub">Options, recommendation, and the data task for Gowtham. Version 1, 2026-12-04.</div>
+
+<div class="box warn"><b>Why we need it.</b> Daily entries failed Gate 2: no S1/S2 × E1/E2 variant beat matched random entries on development. Section 5 of the brief names intraday entries (Phase 3) as the next step. The only intraday data we have, <code>intraday_1h/</code> (300 tickers), runs from 2023-07-18 to 2026-06-12. That is entirely inside the <b>frozen locked test</b> (2023-01-01 → 2026-06-09), so we can't research on it. We need intraday bars for <b>development (2011–2019) and validation (2020–2022)</b>.</div>
+
+<h2>1. What the data must have</h2>
+<table>
+<tr><th>Requirement</th><th>Why</th></tr>
+<tr><td>Hourly bars or finer (1-min, 5-min or 30-min also work: we aggregate to 1 hour), regular session</td><td>Phase 3 entries: limit and stop orders at zone edges with real intraday fill order, and entry after the breakout hour instead of the next open</td></tr>
+<tr><td>2011-01-01 → 2022-12-31 (at least 2016 → 2022)</td><td>Must cover development and validation. Nothing from 2023 on is needed.</td></tr>
+<tr><td>Our liquid universe: about 600–1,500 stocks a day, delisted ones included</td><td>Same universe as Phases 0–1. Delisted names limit survivorship bias (an improvement, not a requirement)</td></tr>
+<tr><td>Split-adjusted OHLCV, or raw prices plus split factors</td><td>Must line up with our daily split-adjusted bars (zones are built on daily data)</td></tr>
+<tr><td>A licence that allows private research use and keeping the files</td><td>Snapshots, never re-downloaded per run (brief section 10)</td></tr>
+</table>
+
+<h2>2. Options found (prices as published on vendor pages, December 2026; check before buying)</h2>
+<table>
+<tr><th>Vendor</th><th>Price</th><th>History</th><th>Bars</th><th>Delisted</th><th>Adjusted</th><th>Format</th></tr>
+<tr><td><b>MarketParquet</b> complete archive</td><td>$79 one-time (+ $15/mo optional updates); free sample: 1 week × 30 symbols</td><td class="y">2000 → 2026</td><td>1m, 5m, 30m, 1h, 1d</td><td class="y">yes (~8,500)</td><td>splits (dividends not stated)</td><td>Parquet</td></tr>
+<tr><td><b>FirstRate Data</b> Stocks Complete</td><td class="q">one-time price not shown on page; updates $59.95/mo after first month</td><td class="y">2000 → 2026</td><td>1m, 5m, 30m, 1h, 1d</td><td class="y">yes (7,000+)</td><td>splits + dividends, raw also included</td><td>files (format not shown)</td></tr>
+<tr><td><b>Kibot</b> all stocks 1-minute</td><td>$3,000 one-time</td><td class="y">1998 → now</td><td>1m (+ 5m/15m/30m included)</td><td class="y">yes (~10,700)</td><td>splits + dividends, raw columns too</td><td>CSV</td></tr>
+<tr><td><b>Massive</b> (formerly Polygon) Stocks Advanced</td><td>$199/month (Developer $79/mo only reaches back 10 years, to about 2016-12)</td><td class="y">2003-09 → now</td><td>any, from 1 s (aggregates API + daily flat files)</td><td class="q">not stated</td><td>splits (API default)</td><td>API / compressed flat files</td></tr>
+<tr><td><b>Alpaca</b> market data</td><td>free (historical SIP, older than 15 min) or $99/mo</td><td class="n">2016 → now only</td><td>1m, 1h, …</td><td class="q">not stated</td><td>selectable</td><td>API</td></tr>
+<tr><td>Databento US Equities</td><td>usage-based or subscription (current price unclear)</td><td class="n">ohlcv-1h from 2018-05</td><td>1s, 1m, 1h, 1d</td><td class="q">—</td><td>raw</td><td>API</td></tr>
+</table>
+<p style="font-size:8.5pt;color:#5a6577">Sources: firstratedata.com/b/22, kibot.com (all-stocks 1-minute page), marketparquet.com/data/stocks, massive.com/pricing and its knowledge base (history windows by plan), docs.alpaca.markets (market data API), databento.com/docs. Licence terms were not visible on most pages and must be read before buying.</p>
+
+<h2>3. Recommendation</h2>
+<div class="box ok"><b>Step 1 (free): test MarketParquet's free sample first.</b> Gowtham runs the validator (section 5) on the sample against our daily bars. If it passes and the licence allows private research use and keeping the files, <b>the owner buys the $79 archive</b>. The cost is trivial, the history (2000–2026) and delisted coverage are complete, and it is already Parquet with 1-hour bars.<br>
+<b>Fallback, in order:</b> (1) FirstRate Stocks Complete (ask for the one-time price; split- and dividend-adjusted, with a long track record); (2) Massive Advanced for one month ($199) to bulk-download flat files for 2011–2022, but only if the licence lets us keep downloads after cancelling; (3) Kibot ($3,000): complete, but costly.<br>
+<b>Free cross-check:</b> a free Alpaca account gives SIP bars from 2016. Comparing about 20 tickers over 2016–2022 with the purchased data is a cheap second opinion on quality.</div>
+<div class="box warn"><b>Two rules.</b> (1) <b>Purchases and account sign-ups are done by the owner</b>, not by Claude, and not with shared credentials in code. (2) <b>Store only up to 2022-12-31.</b> The converter drops every bar from 2023 on, so locked-test intraday prices never reach our research folders. The current <code>intraday_1h/</code> folder stays untouched until the final evaluation.</div>
+
+<div class="pb"></div>
+<h2>4. Task for Gowtham: intraday history layer (<code>engine/data/intraday/</code>, branch <code>feature/intraday-data</code>)</h2>
+<p>Engineering only: no strategy decisions. Inputs: the vendor files (sample first, then the full archive) in a read-only folder, for example <code>D:/trading-data/raw/intraday_vendor/</code>.</p>
+<h3>4.1 Converter: <code>convert.py</code></h3>
+<ul>
+<li>Output: one Parquet file per ticker in <code>data/intraday_1h_hist/</code> (git-ignored). The schema matches the existing <code>intraday_1h/</code>: index <code>datetime</code> (tz <code>America/New_York</code>, bar <b>start</b> time), columns <code>ticker, open, high, low, close, volume</code>.</li>
+<li>Regular session only. Hourly bars start at 09:30, 10:30, …, 15:30 (7 bars; the last one is 30 minutes). On half days (early close at 13:00) the bars end at 12:30. Build them from finer bars when the vendor's hourly bars use clock hours (10:00, 11:00, …).</li>
+<li><b>Hard cut: drop every bar dated 2023-01-01 or later</b> and log the count dropped. A unit test fails if any output file contains such a bar.</li>
+<li>Prices split-adjusted on the same basis as our daily bars. If the vendor is dividend-adjusted, use its raw columns plus split factors instead. Ticker names map to our daily file names; delisted suffixes (for example <code>-DELISTED</code>) are kept in a mapping table, not in file names that clash with live tickers.</li>
+</ul>
+<h3>4.2 Validator: <code>validate.py</code> (runs on the sample first, then on everything)</h3>
+<table>
+<tr><th>Check</th><th>Pass</th></tr>
+<tr><td>Hourly bars aggregated per day vs our daily bars (same ticker and date): open, high, low, close</td><td>median absolute difference ≤ 0.1%; ≥ 98% of days within 0.5% on high and low</td></tr>
+<tr><td>Daily volume (sum of hours) vs daily volume</td><td>median ratio between 0.85 and 1.05 (daily data includes auction prints)</td></tr>
+<tr><td>Split alignment: no price jump > 25% between consecutive bars that our daily data doesn't show</td><td>0 unexplained jumps</td></tr>
+<tr><td>Coverage: share of (ticker, day) pairs in our liquid universe (<code>layers/universe/liquidity_v1.py</code>) that have a full session, by year 2011–2022</td><td>≥ 95% every year (report by year)</td></tr>
+<tr><td>Session shape: bar count per day, timestamps, timezone, no duplicates, high ≥ max(open, close), low ≤ min(open, close)</td><td>0 violations, or listed and explained</td></tr>
+<tr><td>No bar from 2023-01-01 on</td><td>0</td></tr>
+</table>
+<p>Output: <code>validation_report.md</code> with the numbers above, plus the 20 worst tickers by mismatch. The report goes to the owner before any purchase decision on the full archive.</p>
+<h3>4.3 Loader and manifest</h3>
+<ul>
+<li><code>load_intraday(path, tickers=None, start=None, end=None)</code> returns a long DataFrame <code>ticker, datetime, open, high, low, close, volume</code>. It refuses dates outside the splits allowed by <code>configs/splits.yaml</code>, through the existing split guard, with the same rule as the daily loader.</li>
+<li><code>manifest.json</code>: vendor, purchase date, file hashes, row counts, date range, and converter version. It is recorded with every Phase 3 run in the trial registry.</li>
+</ul>
+<h3>4.4 Done when</h3>
+<ol>
+<li>Unit tests on handmade minute and hour series: session building, half days, the 2023 cut, split alignment, and loader refusal of the locked test.</li>
+<li>The validator report passes on the vendor sample, and the owner approves the purchase.</li>
+<li>Full conversion runs, the validator passes on 2011–2022, and the manifest is written.</li>
+<li>No files are changed outside <code>engine/data/intraday/</code>, <code>tests/data/</code> and <code>.gitignore</code>. Strategy code and Phase 3 rules are not in scope: they come from the owner with Claude, in a separate pre-registered hypothesis card.</li>
+</ol>
+
+<h2>5. What happens after the data arrives (owner + Claude)</h2>
+<ul>
+<li>Pre-register a Phase 3 hypothesis before any intraday result. For example: <i>S2 breakout entered at the close of the first hour that closes above U, instead of the next daily open</i>, or <i>S1 bounce entered with a limit at U with true intraday fill order</i>. One primary variant; same exits; same costs or higher (intraday entries pay at least the same 5 bps).</li>
+<li>Gate: Phase 3's "better entries and net returns than daily" is judged against matched random <b>intraday</b> entries and against the daily version of the same setup, on development, then validation.</li>
+</ul>
+</body></html>

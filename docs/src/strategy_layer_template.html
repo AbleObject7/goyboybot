@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Strategy and layer template</title>
+<style>
+@page { size: A4; margin: 16mm 15mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; color: #1d2430; line-height: 1.45; }
+h1 { font-size: 21pt; margin: 0 0 2px; color: #13294b; }
+h2 { font-size: 13.5pt; color: #13294b; border-bottom: 2px solid #c9d4e5; padding-bottom: 3px; margin: 20px 0 8px; page-break-after: avoid; }
+h3 { font-size: 11pt; color: #23406e; margin: 13px 0 5px; page-break-after: avoid; }
+.sub { color: #5a6577; margin-bottom: 12px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9pt; }
+tr { page-break-inside: avoid; }
+th { background: #13294b; color: #fff; text-align: left; padding: 4px 6px; font-weight: 600; }
+td { border-bottom: 1px solid #dde3ec; padding: 4px 6px; vertical-align: top; }
+tr:nth-child(even) td { background: #f6f8fb; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; background: #eef2f8; padding: 0 3px; border-radius: 2px; }
+pre { font-family: Consolas, monospace; font-size: 8.3pt; background: #f3f6fa; border: 1px solid #d6dde8; border-radius: 4px; padding: 8px 10px; white-space: pre-wrap; page-break-inside: avoid; }
+.f { font-family: Cambria, "Times New Roman", serif; font-size: 10.5pt; background: #fbfaf4; border: 1px solid #e6e0c8; padding: 5px 9px; margin: 4px 0 8px; border-radius: 3px; page-break-inside: avoid; }
+.box { border-left: 4px solid #2c6bd1; background: #f1f6fe; padding: 7px 10px; margin: 8px 0; page-break-inside: avoid; }
+.warn { border-left-color: #c8452c; background: #fdf3f0; }
+.tag { display: inline-block; font-size: 8pt; padding: 0 5px; border-radius: 3px; background: #e3e8f0; color: #33415a; }
+.frz { background: #dfe6f5; color: #13294b; font-weight: 600; } .beta { background: #fff0c4; color: #6e5300; } .prop { background: #d9ecdf; color: #1f6036; }
+ol, ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
+.pb { page-break-before: always; }
+</style></head><body>
+
+<h1>Strategy and layer template</h1>
+<div class="sub">What each layer of the S/R strategy does, its contract, how every number is calculated and scored, and code templates for adding new layers. Version 1, 2026-12-03. Companion to <i>Research playbook</i>.</div>
+
+<div class="box">Tags: <span class="tag frz">FROZEN</span> never changed after results · <span class="tag beta">beta</span> current default, tunable on development data · <span class="tag prop">proposed</span> not built yet, from the hypothesis backlog. Conventions everywhere: daily bars, decisions at the close using data up to that close, orders at the next open or later. ATR = Wilder ATR(14) as of the decision day. Prices are split-adjusted; returns use dividend-adjusted closes.</div>
+
+<h2>1. The pipeline</h2>
+<svg width="100%" viewBox="0 0 760 175" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5a6577"/></marker></defs>
+<g stroke="#2c6bd1" fill="#eef3fb">
+<rect x="2" y="10" width="92" height="44" rx="5"/><rect x="110" y="10" width="92" height="44" rx="5"/><rect x="218" y="10" width="92" height="44" rx="5"/>
+<rect x="326" y="10" width="100" height="44" rx="5"/><rect x="442" y="10" width="92" height="44" rx="5"/><rect x="550" y="10" width="92" height="44" rx="5"/><rect x="658" y="10" width="98" height="44" rx="5"/></g>
+<g stroke="#2f8a4c" fill="#f0f8f2"><rect x="442" y="100" width="92" height="44" rx="5"/><rect x="550" y="100" width="92" height="44" rx="5"/><rect x="658" y="100" width="98" height="44" rx="5"/></g>
+<g stroke="#b07a00" fill="#fff8e6"><rect x="218" y="100" width="208" height="44" rx="5"/></g>
+<g text-anchor="middle" fill="#1d2430">
+<text x="48" y="29">1 Data</text><text x="48" y="44" font-size="8.5" fill="#5a6577">OHLCV, cleaned</text>
+<text x="156" y="29">2 Universe</text><text x="156" y="44" font-size="8.5" fill="#5a6577">liquidity filter</text>
+<text x="264" y="29">3 Indicators</text><text x="264" y="44" font-size="8.5" fill="#5a6577">ATR, BB, Donchian…</text>
+<text x="376" y="29">4 Zone sources</text><text x="376" y="44" font-size="8.5" fill="#5a6577">pivots, volume, fib…</text>
+<text x="488" y="29">5 Events</text><text x="488" y="44" font-size="8.5" fill="#5a6577">state machine</text>
+<text x="596" y="29">6 Setups</text><text x="596" y="44" font-size="8.5" fill="#5a6577">S1/S2 × E1/E2</text>
+<text x="707" y="29">7 Trade sim</text><text x="707" y="44" font-size="8.5" fill="#5a6577">labels, R, costs</text>
+<text x="322" y="119">Phase 0 test of each zone source</text><text x="322" y="134" font-size="8.5" fill="#5a6577">real vs placebo, Gate 1</text>
+<text x="707" y="119">8 Features</text><text x="707" y="134" font-size="8.5" fill="#5a6577">f_* per signal</text>
+<text x="596" y="119">9 Combiner</text><text x="596" y="134" font-size="8.5" fill="#5a6577">ML → EV_R</text>
+<text x="488" y="119">10 Portfolio</text><text x="488" y="134" font-size="8.5" fill="#5a6577">top-K = 6</text></g>
+<g stroke="#5a6577" fill="none" marker-end="url(#a)">
+<line x1="94" y1="32" x2="108" y2="32"/><line x1="202" y1="32" x2="216" y2="32"/><line x1="310" y1="32" x2="324" y2="32"/><line x1="426" y1="32" x2="440" y2="32"/><line x1="534" y1="32" x2="548" y2="32"/><line x1="642" y1="32" x2="656" y2="32"/>
+<line x1="707" y1="54" x2="707" y2="98"/><line x1="658" y1="122" x2="644" y2="122"/><line x1="550" y1="122" x2="536" y2="122"/><line x1="376" y1="54" x2="376" y2="98"/>
+<path d="M264,54 C264,80 690,70 700,98"/></g>
+<text x="380" y="166" text-anchor="middle" font-size="9" fill="#5a6577">Indicators feed both zone sources (top) and features (bottom). Only zone sources that pass Gate 1 feed events.</text>
+</svg>
+
+<h2>2. Layer contracts</h2>
+<table>
+<tr><th style="width:13%">Layer</th><th style="width:22%">File</th><th style="width:30%">In → out</th><th>Parameters (defaults)</th></tr>
+<tr><td>1 Data</td><td><code>engine/ticker_folder.py</code></td><td>ticker folder → <code>ticker, date, open, high, low, close, volume, close_tr</code></td><td>Cleaning rules T1–T7 <span class="tag beta">beta</span> (DEVLOG)</td></tr>
+<tr><td>2 Universe</td><td><code>layers/universe/liquidity_v1.py</code></td><td>close, volume → eligible(t) bool</td><td>window 60, median $vol ≥ 20M, close ≥ $5, exclude SPY <span class="tag beta">beta</span></td></tr>
+<tr><td>3 Indicators</td><td><code>layers/common/indicators.py</code> (+ new files)</td><td>bars → Series aligned to bars, causal</td><td>ATR 14; others section 4</td></tr>
+<tr><td>4a Pivots</td><td><code>layers/zones/pivots_v1.py</code></td><td>bars → <code>pivot_date, usable_date, type, price, atr, pivot_idx, usable_idx</code></td><td>window 3 <span class="tag beta">beta</span></td></tr>
+<tr><td>4b Zones</td><td><code>layers/zones/zones_v1.py</code></td><td>bars → per day <code>(date, atr, [zone])</code>; zone = <code>zone_id, lower, upper, width_atr, pivot_count, n_highs, n_lows, first_pivot_date, last_pivot_date</code></td><td>lookback 120, cluster_tol 0.5 ATR, min_pivots 2, width 0.5–1.0 ATR <span class="tag beta">beta</span></td></tr>
+<tr><td>4c Placebo</td><td><code>layers/placebo/placebo_v1.py</code></td><td>zone maps → twin zone maps</td><td>shift ±U(1.5, 4) ATR, reject &lt; 1 ATR from real, seed from zone_id</td></tr>
+<tr><td>5 Events</td><td><code>layers/events/events_v1.py</code></td><td>bars + zone maps → event table (<code>event_id … side, t0, gap_through, resolution, resolution_date</code>)</td><td>arm 1 ATR × 2 closes, activation 0.75 ATR, touch window 10, resolution 1 ATR / 10 sessions <span class="tag beta">beta</span></td></tr>
+<tr><td>6 Setups</td><td><code>layers/setups/setups_v1.py</code></td><td>events + bars → signals (<code>signal_id, setup, entry_variant, signal_date, order_type, order_price, stop_distance, target_distance, max_hold …</code>)</td><td>S1 window 3, S2 window 5, invalidation 1 ATR, stop 1, target 2, hold 5 <span class="tag beta">beta</span></td></tr>
+<tr><td>7 Trade sim</td><td><code>trade-simulator/</code>, <code>research/phase1_v1.py</code></td><td>signal + bars → fill, exit, exit_reason (target/stop/time), r_multiple, net return</td><td>costs 5 bps per side <span class="tag frz">FROZEN</span></td></tr>
+<tr><td>8 Features</td><td><span class="tag prop">to build</span> <code>research/features_v1.py</code></td><td>signals + bars → <code>f_*</code> columns as of signal close</td><td>section 5</td></tr>
+<tr><td>9 Combiner</td><td><code>ml/</code> (Gowtham)</td><td>training table → models → p_target, p_stop, p_timeout, ev_r</td><td><code>configs/ml.yaml</code></td></tr>
+<tr><td>10 Portfolio</td><td><code>research/portfolio_v1.py</code>, engine strategy</td><td>ranked signals → positions, equity</td><td>K 6, 1% risk, notional ≤ equity/K, EV_R &gt; 0 <span class="tag beta">beta</span></td></tr>
+</table>
+<div class="box"><b>The zone-source interface</b> (any new zone method must provide it, so Phase 0, the placebo, events and the engine work unchanged):
+<pre>def zone_maps(bars: pd.DataFrame, params: dict | None = None):
+    """bars: one ticker, DatetimeIndex, columns open/high/low/close/volume.
+    Yields (date, atr_t, zones) for EVERY bar, where zones is a list of dicts using data up to date only:
+      zone_id (str, stable while the zone's inputs don't change; seeds the placebo twin),
+      lower, upper (price), width_atr, pivot_count (or touches/strength count for non-pivot sources),
+      n_highs, n_lows (0 if not applicable), first_pivot_date, last_pivot_date (date the level was
+      created / last confirmed; drives freshness), source (str)."""</pre></div>
+
+<h2 class="pb">3. How v1 is calculated (current rules)</h2>
+<h3>ATR (Wilder, 14)</h3>
+<div class="f">TR<sub>t</sub> = max(H<sub>t</sub> − L<sub>t</sub>, |H<sub>t</sub> − C<sub>t−1</sub>|, |L<sub>t</sub> − C<sub>t−1</sub>|) &nbsp;·&nbsp; ATR<sub>14</sub> = mean(TR<sub>1..14</sub>), then ATR<sub>t</sub> = (13·ATR<sub>t−1</sub> + TR<sub>t</sub>) / 14</div>
+<h3>Pivots (window w = 3)</h3>
+<div class="f">Swing high at s: H<sub>s</sub> &gt; H<sub>s−1..s−w</sub> and H<sub>s</sub> ≥ H<sub>s+1..s+w</sub>; swing low mirrored. Usable from the close of s + w.</div>
+<h3>Zones (rebuilt every day t)</h3>
+<ol><li>Take pivots usable by t whose bar is in the last 120 sessions; sort all prices together (highs and lows, for role reversal).</li>
+<li>Consecutive prices within 0.5·ATR<sub>t</sub> form a cluster; split any cluster wider than 1·ATR<sub>t</sub> at its largest gap, repeatedly.</li>
+<li>Drop clusters with fewer than 2 pivots; bounds = [min, max] pivot price, widened evenly to at least 0.5·ATR<sub>t</sub>.</li></ol>
+<h3>Events</h3>
+<table><tr><th style="width:18%">Step</th><th>Rule</th></tr>
+<tr><td>Armed</td><td>Last 2 closes more than 1·ATR from the zone (new zones start unarmed).</td></tr>
+<tr><td>Activation (a)</td><td>Ticker free, zone armed, close within 0.75·ATR; nearest wins, ties → more pivots. Freeze L, U, ATR<sub>a</sub>. Side: close above → support test; below → resistance; inside → side of the previous close.</td></tr>
+<tr><td>Touch t0</td><td>First day from a whose range overlaps [L, U] (a jump past the zone counts, <code>gap_through</code>). None within 10 sessions, or 2 closes &gt; 1·ATR<sub>a</sub> away → expired.</td></tr>
+<tr><td>Resolution</td><td>From t0+1: reaction = 1·ATR<sub>a</sub> beyond the zone on the approach side; break = 1·ATR<sub>a</sub> beyond the opposite edge; timeout = 10 sessions; both in one bar = ambiguous.</td></tr></table>
+
+<h3>Phase 0 score of a zone source <span class="tag frz">FROZEN metric</span></h3>
+<div class="f">P = reactions ÷ (reactions + breaks) (timeouts and ambiguous excluded) &nbsp;·&nbsp; Δ = Σ<sub>s</sub> n<sub>real,s</sub>·(P<sub>real,s</sub> − P<sub>placebo,s</sub>) ÷ Σ<sub>s</sub> n<sub>real,s</sub></div>
+<p>Strata s = deciles of a propensity score (logistic regression of real vs placebo on: position in the 120-day range, distance to the 120-day high and low in ATR, ATR%, approach speed, side). CI: block bootstrap over 20-session date blocks, 2,000 draws. <b>Gate 1:</b> Δ ≥ 3 pp, CI low &gt; 0, and the same test on day-shuffled data has a CI containing 0.</p>
+
+<h3>Setups, exits, costs</h3>
+<table><tr><th style="width:18%">Item</th><th>Rule</th></tr>
+<tr><td>S1 support bounce</td><td>Support test; first close above U within 3 sessions of t0 (t0 counts); invalid if the low reaches L − 1·ATR<sub>a</sub> first.</td></tr>
+<tr><td>S2 resistance breakout</td><td>Resistance test; first close above U within 5 sessions of t0; same invalidation.</td></tr>
+<tr><td>E1 / E2</td><td>E1: buy at the next open after the signal. E2: resting order at U from the activation close (S1 limit, fill min(open, U); S2 stop, fill max(open, U)).</td></tr>
+<tr><td>Exits</td><td>Stop = entry − 1·ATR<sub>a</sub>; target = entry + 2·ATR<sub>a</sub>; time exit at the close of session 5. Gaps past a barrier fill at the open; both in one bar → stop; E2 fill day: stop counts, target doesn't.</td></tr>
+<tr><td>R and costs</td><td><span class="f" style="display:inline-block;margin:0">R = (exit − entry) ÷ (entry − stop) &nbsp;·&nbsp; net = exit(1 − c) ÷ (entry(1 + c)) − 1, c = 5 bps &nbsp;·&nbsp; cost_R = 2c·entry ÷ stop distance</span></td></tr>
+<tr><td>Labels</td><td>target / stop / timeout (= time exit). <code>r_realized</code> = R after costs.</td></tr></table>
+
+<h2 class="pb">4. New indicators and zone sources <span class="tag prop">proposed</span></h2>
+<p>All are causal: values on day t use bars up to t. "Prior" windows exclude day t itself, so a level can't be today's own bar. All parameters are <span class="tag beta">beta</span>.</p>
+<h3>Relative volume and climax</h3>
+<div class="f">RV<sub>t</sub> = V<sub>t</sub> ÷ median(V<sub>t−20..t−1</sub>) &nbsp;·&nbsp; climax<sub>t</sub> = RV<sub>t</sub> ≥ 2.5 and (H<sub>t</sub> − L<sub>t</sub>) ≥ 1.5·ATR<sub>t</sub></div>
+<h3>Bollinger bands (20, 2): features only, not zones</h3>
+<div class="f">mid = SMA<sub>20</sub>(C), σ = stdev<sub>20</sub>(C) (population) &nbsp;·&nbsp; upper/lower = mid ± 2σ &nbsp;·&nbsp; %B = (C − lower) ÷ (upper − lower) &nbsp;·&nbsp; bandwidth = (upper − lower) ÷ mid &nbsp;·&nbsp; squeeze = bandwidth ≤ its 20th percentile over the last 120 days</div>
+<h3>Donchian channel (20 and 55)</h3>
+<div class="f">DCH<sub>N</sub>(t) = max(H<sub>t−N..t−1</sub>), DCL<sub>N</sub>(t) = min(L<sub>t−N..t−1</sub>) &nbsp;·&nbsp; position = (C − DCL) ÷ (DCH − DCL)</div>
+<p>As a zone source: each of DCH<sub>20</sub>, DCL<sub>20</sub>, DCH<sub>55</sub>, DCL<sub>55</sub> → zone [level − 0.25·ATR, level + 0.25·ATR]. <code>zone_id</code> = hash(ticker, N, side, date the level was set); <code>last_pivot_date</code> = the date of the bar that set the level; <code>pivot_count</code> = number of prior closes within 0.25·ATR of the level in the window (a touch count).</p>
+<h3>Fibonacci retracements</h3>
+<p>Major swing = the most recent confirmed 10-bar pivot high and pivot low (window 10, usable 10 days later), with range R = high − low ≥ 3·ATR.</p>
+<div class="f">Up-swing (low before high): level<sub>r</sub> = high − r·R &nbsp;·&nbsp; down-swing: level<sub>r</sub> = low + r·R &nbsp;·&nbsp; r ∈ {0.382, 0.5, 0.618} &nbsp;·&nbsp; zone = level ± 0.25·ATR</div>
+<p>Levels stay until a newer major pivot is confirmed. <code>zone_id</code> = hash(the two pivot dates, r); <code>last_pivot_date</code> = the later pivot's usable date.</p>
+<h3>Volume profile (high-volume nodes)</h3>
+<ol><li>Window: last 120 sessions up to t. Bin width b = 0.25·ATR<sub>t</sub>; bins span the window's low to high.</li>
+<li>Each bar's volume is spread <b>uniformly</b> over the bins its [L, H] range overlaps, in proportion to the overlap.</li>
+<li>A high-volume node is a bin that is a local maximum (±2 bins) with volume ≥ 1.5 × the median non-empty bin.</li>
+<li>Zone = the node grown to neighbouring bins while their volume is ≥ 70% of the node's; then width at least 0.5·ATR and at most 1·ATR (trim the side with less volume).</li>
+<li>Strength (stored in <code>pivot_count</code> as an integer score) = round(10 × node volume share of the window); <code>last_pivot_date</code> = last day with volume in the node's bins.</li></ol>
+<h3>Volume-weighted pivots</h3>
+<div class="f">pivot RV = RV on the pivot bar &nbsp;·&nbsp; zone volume strength = mean pivot RV of member pivots &nbsp;·&nbsp; H05 keeps zones with strength ≥ 1.5</div>
+<h3>Confluence</h3>
+<p>Zones from ≥ 2 different sources that overlap or are within 0.25·ATR are merged into [min lower, max upper], capped at 1·ATR around the volume-weighted centre; <code>pivot_count</code> = number of sources agreeing.</p>
+
+<h2 class="pb">5. How signals are scored and ranked</h2>
+<p>Scoring happens at three levels. Only the first is a gate on zone methods; the second and third decide which trades are taken.</p>
+<table>
+<tr><th style="width:18%">Level</th><th style="width:30%">What is scored</th><th>How</th></tr>
+<tr><td>A. Zone source</td><td>Does this way of drawing zones carry information?</td><td>Phase 0 Δ against placebo zones (section 3). Pass/fail, per hypothesis.</td></tr>
+<tr><td>B. Layer scores (features)</td><td>Each layer describes each signal with numbers: "how strong is the zone, how stretched is price, how heavy was the volume…"</td><td>One or more <code>f_*</code> columns per layer, computed as of the signal close. No weights, no thresholds: raw, interpretable values.</td></tr>
+<tr><td>C. Combiner</td><td>One score per signal: expected value in R.</td><td>The ML model learns how much each layer score matters from past signals, with walk-forward training, and outputs calibrated probabilities:
+<div class="f">EV_R = 2·p<sub>target</sub> − 1·p<sub>stop</sub> + p<sub>timeout</sub>·E[R | timeout] − cost_R</div></td></tr>
+<tr><td>D. Ranking</td><td>Which signals get the slots.</td><td>Each day: free slots = K − open positions − pending orders (K = 6). Rank new signals by EV_R; take the best while EV_R &gt; 0. No swapping; zero trades is fine. Size = min(0.01·equity ÷ stop distance, equity ÷ K ÷ price) shares.</td></tr>
+</table>
+<div class="box warn"><b>No hand-set weights.</b> A formula like "0.3·volume + 0.2·fib + …" has a free parameter per weight, gets tuned until the backtest looks good, and was rejected for v1. The combiner's weights are learned and judged out of sample against random top-K (Gate 3). Phase 1 has no model and picks at random among same-day signals; that random pick is the baseline the ML ranking must beat.</div>
+
+<h3>Feature catalogue (first version)</h3>
+<table>
+<tr><th style="width:24%">Name</th><th style="width:14%">Layer</th><th>Definition (as of signal close)</th></tr>
+<tr><td><code>f_zone_pivots</code>, <code>f_zone_highs_share</code></td><td>Zone</td><td>pivot_count; n_highs ÷ pivot_count</td></tr>
+<tr><td><code>f_zone_width_atr</code>, <code>f_zone_age</code>, <code>f_zone_fresh</code></td><td>Zone</td><td>width ÷ ATR<sub>a</sub>; sessions since first pivot; sessions since last pivot</td></tr>
+<tr><td><code>f_zone_flip</code></td><td>Zone</td><td>1 if a support test on a mostly-highs zone, or a resistance test on a mostly-lows zone</td></tr>
+<tr><td><code>f_zone_source_*</code></td><td>Zone</td><td>one-hot of the zone source; confluence count</td></tr>
+<tr><td><code>f_appr_speed</code>, <code>f_appr_inside</code>, <code>f_appr_dist</code></td><td>Approach</td><td>approach speed; close inside the zone at activation; signed distance to the zone ÷ ATR</td></tr>
+<tr><td><code>f_appr_gap</code>, <code>f_appr_days</code></td><td>Approach</td><td>gap_through; sessions from activation to signal</td></tr>
+<tr><td><code>f_vol_atr_pct</code>, <code>f_vol_atr_ratio</code></td><td>Volatility</td><td>ATR ÷ close; ATR(14) ÷ ATR(50)</td></tr>
+<tr><td><code>f_bb_pctb</code>, <code>f_bb_width</code>, <code>f_bb_squeeze</code></td><td>Bollinger</td><td>section 4</td></tr>
+<tr><td><code>f_dc20_pos</code>, <code>f_dc55_pos</code></td><td>Donchian</td><td>channel position</td></tr>
+<tr><td><code>f_rv_signal</code>, <code>f_rv_touch</code>, <code>f_climax</code></td><td>Volume</td><td>RV on the signal day and the touch day; climax flag in the last 3 days</td></tr>
+<tr><td><code>f_vp_node_share</code></td><td>Volume profile</td><td>volume share of the nearest high-volume node; distance to it ÷ ATR</td></tr>
+<tr><td><code>f_ret_20/60/120</code>, <code>f_range_pos</code></td><td>Trend</td><td>dividend-adjusted returns; position in the 120-day range</td></tr>
+<tr><td><code>f_room_up</code></td><td>Structure</td><td>ATR to the nearest zone above (the room to the target)</td></tr>
+<tr><td><code>f_mkt_ret60</code>, <code>f_mkt_above200</code>, <code>f_mkt_vol</code></td><td>Market</td><td>SPY 60-day return; SPY above its 200-day SMA; SPY 20-day realised volatility</td></tr>
+</table>
+<p>Naming: <code>f_&lt;layer&gt;_&lt;name&gt;</code>. Missing values are allowed (the model handles them). Each feature needs a truncation test.</p>
+
+<h2 class="pb">6. Code templates</h2>
+<h3>Indicator: <code>layers/common/&lt;name&gt;.py</code></h3>
+<pre>"""&lt;Indicator&gt; (beta defaults). Causal: the value on bar t uses bars up to t only."""
+import numpy as np
+import pandas as pd
+
+DEFAULTS = {"period": 20, "k": 2.0}
+
+def bollinger(bars: pd.DataFrame, params=None) -> pd.DataFrame:
+    p = {**DEFAULTS, **(params or {})}
+    c = bars["close"].astype(float)
+    mid = c.rolling(p["period"]).mean()
+    sd = c.rolling(p["period"]).std(ddof=0)
+    up, lo = mid + p["k"] * sd, mid - p["k"] * sd
+    return pd.DataFrame({"bb_mid": mid, "bb_upper": up, "bb_lower": lo,
+                         "bb_pctb": (c - lo) / (up - lo), "bb_width": (up - lo) / mid}, index=bars.index)</pre>
+
+<h3>Zone source: <code>layers/zones/&lt;source&gt;_v1.py</code></h3>
+<pre>"""&lt;Source&gt; zones, v1 (hypothesis HNN). Rules: ... (copy from the hypothesis card)."""
+import hashlib
+import pandas as pd
+from layers.common.indicators import atr as atr_fn
+
+DEFAULTS = {"atr_period": 14, "lookback": 120, "half_width_atr": 0.25}
+
+def _zone_id(*parts) -> str:
+    return hashlib.sha1("|".join(map(str, parts)).encode()).hexdigest()[:12]
+
+def zones_at(i, bars, atr_arr, p) -> list[dict]:
+    """Zones for bar i using bars[: i + 1] only."""
+    ...
+    return [{"zone_id": _zone_id(...), "lower": lo, "upper": hi, "width_atr": (hi - lo) / atr_arr[i],
+             "pivot_count": n, "n_highs": 0, "n_lows": 0, "first_pivot_date": d0, "last_pivot_date": d1,
+             "source": "&lt;source&gt;"}]
+
+def zone_maps(bars: pd.DataFrame, params=None):
+    p = {**DEFAULTS, **(params or {})}
+    a = atr_fn(bars, p["atr_period"]).to_numpy(float)
+    for i, d in enumerate(bars.index):
+        yield d, a[i], ([] if not a[i] == a[i] else zones_at(i, bars, a, p))   # no zones before ATR exists</pre>
+
+<h3>Feature function: <code>research/features_v1.py</code></h3>
+<pre>def feature_bollinger(bars, signals) -> pd.DataFrame:
+    """One row per signal, values as of signal_date's close."""
+    bb = bollinger(bars).reindex(pd.DatetimeIndex(signals["signal_date"]))
+    return pd.DataFrame({"f_bb_pctb": bb["bb_pctb"].to_numpy(), "f_bb_width": bb["bb_width"].to_numpy()},
+                        index=signals.index)</pre>
+
+<h3>Engine strategy: <code>strategies/&lt;name&gt;_v&lt;n&gt;.py</code></h3>
+<pre>STRATEGY = {"name": "sr_ml", "version": 1, "parent": "sr_rules_v1", "description": "..."}
+PARAMS = {"max_positions": 6, "risk_per_trade": 0.01, "models": "models/&lt;run_id&gt;", ...}
+
+class Strategy:
+    def on_start(self, ctx): ...          # load layers, ModelSet.load(PARAMS["models"])
+    def on_bar(self, ctx):                # called after each close
+        # 1. advance layers for each ticker in ctx.data.universe() (ctx.data.bar / .history)
+        # 2. collect today's signals; build their f_* features
+        # 3. ranker = models.for_date(ctx.today); ev = ranker.score(features)["ev_r"]
+        # 4. fill free slots best-first while ev &gt; 0: ctx.broker.submit(Bracket(...))
+        # 5. ctx.journal.log(...), ctx.draw_zone(...), ctx.mark(...) for the UI
+        ...</pre>
+
+<h3>Tests every new layer needs</h3>
+<table>
+<tr><th style="width:24%">Test</th><th>What it shows</th></tr>
+<tr><td>Handmade series</td><td>A short hand-built price path with the answer worked out by hand (e.g. a Donchian high that is set, held, then replaced).</td></tr>
+<tr><td>Truncation</td><td>Values on data cut at date d equal the full-history values up to d, for several d.</td></tr>
+<tr><td>Streaming = batch</td><td>If the engine uses it one bar at a time: identical to the batch result.</td></tr>
+<tr><td>Interface</td><td>Zone sources: every zone has the required keys; lower &lt; upper; width within its stated limits; zone_id stable while its inputs don't change.</td></tr>
+<tr><td>Null data</td><td>On day-shuffled data, the Phase 0 test of the source gives a CI containing 0.</td></tr>
+</table>
+
+</body></html>

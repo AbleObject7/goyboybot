@@ -1,6 +1,8 @@
 # Market data and run outputs: never committed
 data/
 runs/
+models/
+ml_runs/
 
 # Python
 .venv/

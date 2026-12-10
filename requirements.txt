@@ -1,0 +1,18 @@
+pandas>=2.0
+numpy>=1.24
+pyarrow>=14
+pyyaml>=6
+pytest>=7
+# live simulation server and UI (ENGINE_SPEC M3-M4)
+fastapi>=0.110
+uvicorn>=0.29
+websockets>=12
+httpx>=0.27
+# ML pipeline (Gowtham, feature/ml-pipeline) and Training Studio (feature/ml-studio)
+scikit-learn>=1.4
+xgboost>=2.0
+lightgbm>=4.0
+optuna>=3.5
+matplotlib>=3.8
+joblib>=1.3
+python-multipart>=0.0.9

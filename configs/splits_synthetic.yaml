@@ -1,0 +1,6 @@
+# Splits for SYNTHETIC data only (engine development and UI demos): every date is development.
+# Never point a config that reads real market data at this file; real data uses configs/splits.yaml.
+status: synthetic
+development: [1990-01-01, 2079-12-31]
+validation: [2080-01-01, 2089-12-31]
+test: [2090-01-01, 2099-12-31]

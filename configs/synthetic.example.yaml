@@ -1,0 +1,28 @@
+# Example config for running the engine on synthetic data.
+# 1) python -m engine.feed_temp synthetic --out data/synthetic --tickers 50 --start 2015-01-01 --end 2024-12-31 --seed 1
+# 2) python -m engine.run --strategy strategies/demo_v1.py --config configs/synthetic.example.yaml --mode batch
+#    or live: python -m ui.server, open http://localhost:8000, pick this config and press Start.
+run:
+  start_date: 2016-01-04
+  end_date: 2024-12-31
+  split: development
+  final_evaluation: false
+  seed: 42
+account:
+  starting_cash: 10000
+  fractional_shares: true
+  allow_short: false
+  credit_dividends: true
+costs:
+  commission_bps: 1
+  slippage_bps: 4
+data:
+  bars_path: data/synthetic/bars
+  warmup: 300
+baselines:
+  - strategies/buy_and_hold_spy.py
+  - strategies/buy_and_hold_universe.py
+strategy_overrides: {}
+paths:
+  runs: runs
+  splits: configs/splits_synthetic.yaml   # synthetic data only; real data uses configs/splits.yaml

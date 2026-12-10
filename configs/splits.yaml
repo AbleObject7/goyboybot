@@ -1,0 +1,10 @@
+# Research splits (brief section 10). FROZEN by the user on 2026-12-03, before any research result
+# on real data was seen. Never change (FROZEN item, brief section 9).
+# Data: ticker folder, daily 2010-01-04 -> 2026-07-15; suggested end 2026-06-09 (loader rule T7).
+# 2010 is warm-up only: history for ATR, pivots, 120-session zones and the 60-day liquidity filter.
+# No run period may start before 2011-01-01. The test split is used once per analysis kind, with
+# --final-evaluation, and the trial registry enforces that.
+status: frozen
+development: [2011-01-01, 2019-12-31]
+validation: [2020-01-01, 2022-12-31]
+test: [2023-01-01, 2026-06-09]

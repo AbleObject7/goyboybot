@@ -1,0 +1,29 @@
+# The user's real data: the ticker_data folder as downloaded (one Parquet file per ticker under daily/).
+# Loaded as-is and cleaned in memory by engine/ticker_folder.py; the folder is never changed.
+# Check the cleaning report first: python -m engine.ticker_folder C:/Users/aryac/Downloads/ticker_data/ticker_data
+# Batch: python -m engine.run --strategy strategies/sr_rules_v1.py --config configs/ticker_data.yaml
+# Live:  python -m ui.server, pick this config (or type the folder into "Data folder"), press Start.
+# Universe: the liquidity filter (layers/universe/liquidity_v1), on in strategies/sr_rules_v1 by default.
+run:
+  start_date: 2011-01-03
+  end_date: 2019-12-31
+  split: development        # frozen splits (configs/splits.yaml): dev 2011-2019, validation 2020-2022, test 2023-2026-06-09
+  final_evaluation: false
+  seed: 42
+account:
+  starting_cash: 10000
+  fractional_shares: true
+  allow_short: false
+  credit_dividends: true
+costs:
+  commission_bps: 1
+  slippage_bps: 4
+data:
+  bars_path: C:/Users/aryac/Downloads/ticker_data/ticker_data
+  warmup: 300
+baselines:
+  - strategies/buy_and_hold_spy.py
+strategy_overrides: {}
+paths:
+  runs: runs
+  splits: configs/splits.yaml
